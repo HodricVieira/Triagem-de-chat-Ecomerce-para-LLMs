@@ -9,6 +9,7 @@ import pandas as pd
 from sklearn.metrics import (
     accuracy_score,
     classification_report,
+    cohen_kappa_score,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -73,6 +74,10 @@ def compute_classification_metrics(
         zero_division=0,
     )
     cm = confusion_matrix(y_true_clean, y_pred_clean, labels=label_list).tolist()
+    raw_kappa = cohen_kappa_score(y_true_clean, y_pred_clean)
+    cohen_kappa = 0.0 if np.isnan(raw_kappa) else float(raw_kappa)
+    label_set = set(label_list)
+    num_invalid_predictions = sum(1 for item in y_pred_clean if item not in label_set)
 
     return {
         "accuracy": accuracy,
@@ -80,10 +85,76 @@ def compute_classification_metrics(
         "recall_macro": recall_macro,
         "f1_macro": f1_macro,
         "f1_weighted": f1_weighted,
+        "cohen_kappa": cohen_kappa,
+        "num_invalid_predictions": num_invalid_predictions,
         "report_dict": report_dict,
         "report_text": report_text,
         "confusion_matrix": cm,
     }
+
+
+def build_confusion_matrix_df(
+    cm: Sequence[Sequence[int]],
+    labels: Sequence[str] = INTENT_LABELS,
+    normalize: bool = False,
+) -> pd.DataFrame:
+    """Converte uma matriz de confusão em DataFrame rotulado (contagens ou proporções por linha)."""
+    label_list = list(labels)
+    arr = np.asarray(cm)
+    expected_shape = (len(label_list), len(label_list))
+    if arr.shape != expected_shape:
+        raise ValueError(
+            f"Matriz de confusão deve ter formato {expected_shape}, recebido {arr.shape}."
+        )
+
+    if normalize:
+        row_sums = arr.sum(axis=1, keepdims=True)
+        data = np.divide(
+            arr.astype(float),
+            row_sums,
+            out=np.zeros_like(arr, dtype=float),
+            where=row_sums > 0,
+        )
+    else:
+        data = arr.astype(int)
+
+    return pd.DataFrame(
+        data,
+        index=pd.Index(label_list, name="Real"),
+        columns=pd.Index(label_list, name="Predito"),
+    )
+
+
+def compute_pairwise_cohen_kappa(
+    model_predictions: dict[str, Sequence[str | None]],
+) -> pd.DataFrame:
+    """Calcula a matriz simétrica de Kappa de Cohen par a par entre conjuntos de predições."""
+    if not model_predictions:
+        return pd.DataFrame()
+
+    names = list(model_predictions.keys())
+    cleaned: dict[str, list[str]] = {}
+    expected_len: int | None = None
+    for name, preds in model_predictions.items():
+        clean_preds = [str(item) if item is not None else "__erro__" for item in preds]
+        if expected_len is None:
+            expected_len = len(clean_preds)
+        elif len(clean_preds) != expected_len:
+            raise ValueError(
+                "Todas as sequências de predições devem ter o mesmo comprimento."
+            )
+        cleaned[name] = clean_preds
+
+    matrix = np.zeros((len(names), len(names)), dtype=float)
+    for i, name_a in enumerate(names):
+        for j in range(i, len(names)):
+            name_b = names[j]
+            raw_kappa = cohen_kappa_score(cleaned[name_a], cleaned[name_b])
+            kappa = 0.0 if np.isnan(raw_kappa) else round(float(raw_kappa), 4)
+            matrix[i, j] = kappa
+            matrix[j, i] = kappa
+
+    return pd.DataFrame(matrix, index=names, columns=names)
 
 
 def summarize_latency_and_tokens(df: pd.DataFrame) -> dict[str, float]:
@@ -138,6 +209,7 @@ def build_comparison_table(model_results: dict[str, dict[str, Any]]) -> pd.DataF
         "Recall (Macro)",
         "F1 (Macro)",
         "F1 (Weighted)",
+        "Cohen's Kappa",
         "Latency Mean (ms)",
         "Latency P95 (ms)",
         "Avg Prompt Tokens",
@@ -156,6 +228,7 @@ def build_comparison_table(model_results: dict[str, dict[str, Any]]) -> pd.DataF
                 "Recall (Macro)": round(float(metrics["recall_macro"]), 4),
                 "F1 (Macro)": round(float(metrics["f1_macro"]), 4),
                 "F1 (Weighted)": round(float(metrics["f1_weighted"]), 4),
+                "Cohen's Kappa": round(float(metrics["cohen_kappa"]), 4),
                 "Latency Mean (ms)": round(float(stats.get("latency_mean_ms", 0.0)), 2),
                 "Latency P95 (ms)": round(float(stats.get("latency_p95_ms", 0.0)), 2),
                 "Avg Prompt Tokens": round(float(stats.get("avg_prompt_tokens", 0.0)), 1),
