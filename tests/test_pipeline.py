@@ -271,3 +271,384 @@ def test_notebook_json_and_python_syntax_valid() -> None:
         if cell["cell_type"] == "code":
             code = "".join(cell["source"])
             compile(code, f"Comparacao_BERTimbau_vs_LLM.ipynb:cell_{idx}", "exec")
+
+
+def test_prompting_v1_vs_v2_cot_and_llm_eval_reexports() -> None:
+    from src import llm_eval
+    from src.prompting import (
+        INTENT_DESCRIPTIONS_V2,
+        IntentPrediction,
+        IntentPredictionCoT,
+        build_system_instruction,
+        build_user_prompt,
+    )
+
+    assert list(IntentPredictionCoT.model_fields.keys()) == ["reasoning", "intent"]
+    assert set(INTENT_DESCRIPTIONS_V2.keys()) == set(INTENT_LABELS)
+
+    sys_v1 = build_system_instruction(prompt_version="v1", use_cot=False)
+    sys_v2_cot = build_system_instruction(prompt_version="v2", use_cot=True)
+    assert "Regras explícitas de desempate" not in sys_v1
+    assert "Regras explícitas de desempate" in sys_v2_cot
+    assert "reclamacao vs suporte_tecnico" in sys_v2_cot
+    assert '"reasoning"' in sys_v2_cot
+
+    with pytest.raises(ValueError, match="prompt_version"):
+        build_system_instruction(prompt_version="v3")  # type: ignore[arg-type]
+
+    usr_plain = build_user_prompt("oi tudo bem")
+    usr_cot = build_user_prompt(
+        "quero cancelar",
+        few_shot_examples=[{"text": "cancele meu pedido", "intent": "cancelamento"}],
+        use_cot=True,
+    )
+    assert '"reasoning"' not in usr_plain
+    assert '"reasoning"' in usr_cot
+    assert "cancele meu pedido" in usr_cot
+
+    # Retrocompatibilidade de reexportação em src.llm_eval
+    assert llm_eval.IntentPrediction is IntentPrediction
+    assert llm_eval.IntentPredictionCoT is IntentPredictionCoT
+    assert llm_eval.build_system_instruction is build_system_instruction
+    assert llm_eval.build_user_prompt is build_user_prompt
+
+
+def test_dynamic_few_shot_retriever_train_only_and_validation() -> None:
+    from src.prompting import DynamicFewShotRetriever
+
+    train_texts = [
+        "quero cancelar meu pedido urgente",
+        "cancele minha assinatura hoje",
+        "qual o preco dessa camisa azul",
+        "tem estoque desse tenis tamanho 40",
+        "meu aplicativo travou no login erro 500",
+        "nao consigo configurar minha conta no app",
+    ]
+    train_labels = [
+        "cancelamento",
+        "cancelamento",
+        "duvida_produto",
+        "duvida_produto",
+        "suporte_tecnico",
+        "suporte_tecnico",
+    ]
+    test_only_text = "texto exclusivo do conjunto de teste isolado"
+
+    retriever = DynamicFewShotRetriever(train_texts, train_labels)
+    results = retriever.retrieve("preciso cancelar o pedido agora", k=2)
+    assert len(results) == 2
+    assert all(item["text"] in train_texts for item in results)
+    assert all(item["text"] != test_only_text for item in results)
+    assert results[0]["intent"] == "cancelamento"
+
+    with pytest.raises(ValueError, match="mesmo comprimento"):
+        DynamicFewShotRetriever(train_texts[:-1], train_labels)
+    with pytest.raises(ValueError, match="vazio"):
+        DynamicFewShotRetriever([], [])
+    with pytest.raises(ValueError, match="maior ou igual a 1"):
+        retriever.retrieve("oi", k=0)
+
+
+def test_classical_eval_logreg_and_linear_svc() -> None:
+    from src.classical_eval import train_and_evaluate_classical_model
+
+    train_texts, train_labels = _make_synthetic_train(n_per_class=4)
+    test_texts = [
+        "mensagem de treino compra exemplo 0",
+        "mensagem de treino cancelamento exemplo 1",
+        "mensagem de treino elogio exemplo 2",
+    ]
+    y_test = ["compra", "cancelamento", "elogio"]
+
+    for model_type in ("logreg", "linear_svc"):
+        df_res, train_time_s = train_and_evaluate_classical_model(
+            train_texts=train_texts,
+            train_labels=train_labels,
+            test_texts=test_texts,
+            model_type=model_type,
+            seed=42,
+            warmup_runs=2,
+        )
+        assert train_time_s >= 0.0
+        assert df_res.attrs["train_time_s"] == pytest.approx(train_time_s)
+        assert list(df_res.columns) == ["idx", "text", "pred_label", "confidence", "latency_ms"]
+        assert len(df_res) == len(test_texts)
+        assert set(df_res["pred_label"]).issubset(set(INTENT_LABELS))
+        assert ((df_res["confidence"] >= 0.0) & (df_res["confidence"] <= 1.0)).all()
+        assert (df_res["latency_ms"] >= 0.0).all()
+
+        metrics = compute_classification_metrics(y_test, df_res["pred_label"].tolist())
+        stats = summarize_latency_and_tokens(df_res)
+        assert metrics["accuracy"] >= 0.0
+        assert stats["avg_prompt_tokens"] == 0.0
+
+    df_empty, empty_train_s = train_and_evaluate_classical_model(
+        train_texts=train_texts,
+        train_labels=train_labels,
+        test_texts=[],
+        model_type="logreg",
+    )
+    assert empty_train_s >= 0.0
+    assert df_empty.empty
+
+    with pytest.raises(ValueError, match="model_type"):
+        train_and_evaluate_classical_model(
+            train_texts, train_labels, test_texts, model_type="rf"  # type: ignore[arg-type]
+        )
+
+
+def test_slm_parse_json_response_and_lazy_imports() -> None:
+    from src.slm_eval import parse_slm_json_response
+
+    for heavy_pkg in ("torch", "transformers", "bitsandbytes"):
+        assert heavy_pkg not in sys.modules
+
+    plain = parse_slm_json_response('{"intent": "compra"}', use_cot=False)
+    assert plain.intent == "compra"
+
+    fenced = parse_slm_json_response(
+        'Aqui está a análise:\n```json\n{"reasoning": "Cliente quer comprar.", "intent": "compra"}\n```',
+        use_cot=True,
+    )
+    assert fenced.intent == "compra"
+    assert fenced.reasoning == "Cliente quer comprar."
+
+    prose_with_braces = parse_slm_json_response(
+        'Resultado final: {"reasoning": "Uso de {chaves} no texto indica defeito.", "intent": "reclamacao"} fim.',
+        use_cot=True,
+    )
+    assert prose_with_braces.intent == "reclamacao"
+
+    with pytest.raises(ValueError):
+        parse_slm_json_response("", use_cot=False)
+    with pytest.raises(ValueError):
+        parse_slm_json_response('{"intent": "classe_inexistente"}', use_cot=False)
+    with pytest.raises(ValueError):
+        parse_slm_json_response('{"intent": "compra"}', use_cot=True)
+
+
+def test_evaluate_local_slm_mock_cot_dynamic_cache_and_retry(tmp_path: Path) -> None:
+    from src.prompting import DynamicFewShotRetriever
+    from src.slm_eval import evaluate_local_slm
+
+    train_texts, train_labels = _make_synthetic_train(n_per_class=2)
+    retriever = DynamicFewShotRetriever(train_texts, train_labels)
+    test_texts = ["quero cancelar minha compra", "oi bom dia"]
+
+    slm_cache = tmp_path / "slm_cache.jsonl"
+    df_zs = evaluate_local_slm(
+        test_texts,
+        mode="zero_shot",
+        prompt_version="v2",
+        use_cot=False,
+        cache_path=slm_cache,
+        mock=True,
+    )
+    df_fs_cot = evaluate_local_slm(
+        test_texts,
+        mode="few_shot",
+        few_shot_retriever=retriever,
+        dynamic_k=4,
+        prompt_version="v2",
+        use_cot=True,
+        cache_path=tmp_path / "slm_fs_cot.jsonl",
+        mock=True,
+    )
+
+    assert list(df_zs.columns) == OUTPUT_COLUMNS
+    assert df_zs["reasoning"].isna().all()
+    assert df_fs_cot["reasoning"].notna().all()
+    assert df_fs_cot["output_tokens"].mean() > df_zs["output_tokens"].mean()
+    assert df_fs_cot["prompt_tokens"].mean() > df_zs["prompt_tokens"].mean()
+
+    # Garante reprocessamento automático de registros com status != "ok"
+    slm_cache.write_text(
+        json.dumps(
+            {
+                "idx": 0,
+                "text": test_texts[0],
+                "pred_label": None,
+                "reasoning": None,
+                "latency_ms": 0.0,
+                "prompt_tokens": 0,
+                "output_tokens": 0,
+                "total_tokens": 0,
+                "status": "error",
+                "error": "transient error",
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    df_retried = evaluate_local_slm(
+        test_texts,
+        mode="zero_shot",
+        cache_path=slm_cache,
+        mock=True,
+    )
+    assert (df_retried["status"] == "ok").all()
+    assert set(df_retried["pred_label"]).issubset(set(INTENT_LABELS))
+
+    for heavy_pkg in ("torch", "transformers", "bitsandbytes"):
+        assert heavy_pkg not in sys.modules
+
+    with pytest.raises(ValueError, match="few_shot_examples"):
+        evaluate_local_slm(["oi"], mode="few_shot", mock=True)
+    with pytest.raises(ValueError, match="model e tokenizer"):
+        evaluate_local_slm(["oi"], mode="zero_shot", mock=False)
+
+
+def test_evaluate_gemini_v2_cot_dynamic_few_shot_and_status_retry_mock(
+    tmp_path: Path,
+) -> None:
+    from src.prompting import DynamicFewShotRetriever
+
+    train_texts, train_labels = _make_synthetic_train(n_per_class=2)
+    retriever = DynamicFewShotRetriever(train_texts, train_labels)
+    test_texts = ["qual o valor do produto?", "o app deu erro ao entrar"]
+
+    cache_file = tmp_path / "gemini_v2_cot.jsonl"
+    # Simula cache com registro antigo sem "reasoning" + registro com status="error"
+    cache_file.write_text(
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "idx": 0,
+                        "text": test_texts[0],
+                        "pred_label": "duvida_produto",
+                        "latency_ms": 100.0,
+                        "prompt_tokens": 50,
+                        "output_tokens": 8,
+                        "total_tokens": 58,
+                        "status": "ok",
+                        "error": None,
+                    },
+                    ensure_ascii=False,
+                ),
+                json.dumps(
+                    {
+                        "idx": 1,
+                        "text": test_texts[1],
+                        "pred_label": None,
+                        "reasoning": None,
+                        "latency_ms": 0.0,
+                        "prompt_tokens": 0,
+                        "output_tokens": 0,
+                        "total_tokens": 0,
+                        "status": "error",
+                        "error": "429 rate limit",
+                    },
+                    ensure_ascii=False,
+                ),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    df = evaluate_gemini(
+        test_texts,
+        mode="few_shot",
+        prompt_version="v2",
+        use_cot=True,
+        few_shot_retriever=retriever,
+        dynamic_k=5,
+        cache_path=cache_file,
+        mock=True,
+    )
+    assert list(df.columns) == OUTPUT_COLUMNS
+    assert df.loc[0, "pred_label"] == "duvida_produto"
+    import pandas as pd
+
+    assert pd.isna(df.loc[0, "reasoning"])
+    assert df.loc[1, "status"] == "ok"
+    assert isinstance(df.loc[1, "reasoning"], str) and df.loc[1, "reasoning"]
+    assert df.loc[1, "output_tokens"] > 8
+
+
+def test_build_multi_model_cost_comparison() -> None:
+    from src.metrics_and_cost import (
+        DEFAULT_API_PRICING_PER_1M,
+        build_multi_model_cost_comparison,
+    )
+
+    assert "gemini-3.5-flash" in DEFAULT_API_PRICING_PER_1M
+    specs = {
+        "Gemini Lite ZS": {
+            "model_name": "gemini-3.1-flash-lite-preview",
+            "avg_prompt_tokens": 400.0,
+            "avg_output_tokens": 10.0,
+            "input_price_per_1m": 0.10,
+            "output_price_per_1m": 0.40,
+        },
+        "Gemini 3.5 Flash FS+CoT": {
+            "model_name": "gemini-3.5-flash",
+            "avg_prompt_tokens": 900.0,
+            "avg_output_tokens": 35.0,
+            "input_price_per_1m": 0.30,
+            "output_price_per_1m": 2.50,
+        },
+    }
+    df_costs, df_breakeven = build_multi_model_cost_comparison(
+        model_cost_specs=specs,
+        volumes=(10_000, 100_000),
+        local_hosting_scenarios={"VPS": 10.0, "Dedicada": 40.0},
+    )
+    assert len(df_costs) == 4
+    assert len(df_breakeven) == 2
+    lite_100k = df_costs[
+        (df_costs["model"] == "Gemini Lite ZS") & (df_costs["volume_mensal"] == 100_000)
+    ]["api_custo_mensal_usd"].iloc[0]
+    strong_100k = df_costs[
+        (df_costs["model"] == "Gemini 3.5 Flash FS+CoT")
+        & (df_costs["volume_mensal"] == 100_000)
+    ]["api_custo_mensal_usd"].iloc[0]
+    assert strong_100k > lite_100k
+    assert (
+        df_breakeven.loc[df_breakeven["model"] == "Gemini 3.5 Flash FS+CoT", "VPS"].iloc[0]
+        < df_breakeven.loc[df_breakeven["model"] == "Gemini Lite ZS", "VPS"].iloc[0]
+    )
+
+    empty_costs, empty_be = build_multi_model_cost_comparison({})
+    assert empty_costs.empty
+    assert empty_be.empty
+
+
+def test_notebook_r6_r7_compliance() -> None:
+    import re
+
+    nb_path = REPO_ROOT / "Comparacao_BERTimbau_vs_LLM.ipynb"
+    nb = json.loads(nb_path.read_text(encoding="utf-8"))
+    all_sources = "\n".join("".join(cell["source"]) for cell in nb["cells"])
+
+    required_tokens = [
+        "RUN_CLASSICAL_BASELINES",
+        "RUN_LOCAL_SLM",
+        "SLM_MODEL_NAME",
+        "SLM_LOAD_IN_4BIT",
+        "GEMINI_LITE_MODEL",
+        "GEMINI_STRONG_MODEL",
+        "RUN_GEMINI_STRONG",
+        "RUN_VALIDATION_CALIBRATION",
+        "PROMPT_VERSION",
+        "USE_COT",
+        "FEW_SHOT_STRATEGY",
+        "K_PER_CLASS = 3",
+        "DYNAMIC_K = 9",
+        "DynamicFewShotRetriever",
+        "torch.cuda.empty_cache()",
+        "gc.collect()",
+        "cache_{slug}_{mode}_{tag}.jsonl",
+        "build_multi_model_cost_comparison",
+    ]
+    for token in required_tokens:
+        assert token in all_sources, f"Token obrigatório ausente no notebook: {token}"
+
+    windows_path_pattern = re.compile(r"[A-Za-z]:\\\\")
+    for idx, cell in enumerate(nb["cells"]):
+        cell_text = "".join(cell["source"])
+        assert not windows_path_pattern.search(cell_text), (
+            f"Caminho absoluto Windows encontrado na célula {idx}"
+        )

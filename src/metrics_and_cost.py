@@ -24,6 +24,12 @@ DEFAULT_HOSTING_SCENARIOS: dict[str, float] = {
     "Instância dedicada (US$ 40/mês)": 40.0,
 }
 
+DEFAULT_API_PRICING_PER_1M: dict[str, dict[str, float]] = {
+    "gemini-3.1-flash-lite-preview": {"input": 0.10, "output": 0.40},
+    "gemini-flash-lite": {"input": 0.10, "output": 0.40},
+    "gemini-3.5-flash": {"input": 0.30, "output": 2.50},
+}
+
 
 def compute_classification_metrics(
     y_true: Sequence[str],
@@ -285,3 +291,81 @@ def project_monthly_costs(
             breakeven_messages[scenario_name] = float(fixed_cost / cost_per_message_usd)
 
     return pd.DataFrame(rows), breakeven_messages
+
+
+def build_multi_model_cost_comparison(
+    model_cost_specs: dict[str, dict[str, Any]],
+    volumes: Sequence[int] = (1_000, 10_000, 50_000, 100_000, 500_000, 1_000_000),
+    local_hosting_scenarios: dict[str, float] | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Compara projeção mensal de custos e break-even de múltiplos modelos/modos de API."""
+    scenarios = (
+        dict(local_hosting_scenarios)
+        if local_hosting_scenarios is not None
+        else dict(DEFAULT_HOSTING_SCENARIOS)
+    )
+
+    if not model_cost_specs:
+        empty_costs = pd.DataFrame(
+            columns=[
+                "model",
+                "avg_prompt_tokens",
+                "avg_output_tokens",
+                "input_price_per_1m",
+                "output_price_per_1m",
+                "volume_mensal",
+                "custo_por_msg_usd",
+                "api_custo_mensal_usd",
+            ]
+        )
+        empty_breakeven = pd.DataFrame(
+            columns=["model", "custo_por_msg_usd", *scenarios.keys()]
+        )
+        return empty_costs, empty_breakeven
+
+    cost_frames: list[pd.DataFrame] = []
+    breakeven_rows: list[dict[str, Any]] = []
+
+    for model_label, spec in model_cost_specs.items():
+        model_id = str(spec.get("model_name", ""))
+        default_prices = DEFAULT_API_PRICING_PER_1M.get(
+            model_id,
+            DEFAULT_API_PRICING_PER_1M["gemini-flash-lite"],
+        )
+        avg_prompt = float(spec["avg_prompt_tokens"])
+        avg_output = float(spec["avg_output_tokens"])
+        input_price = float(spec.get("input_price_per_1m", default_prices["input"]))
+        output_price = float(spec.get("output_price_per_1m", default_prices["output"]))
+
+        df_model_cost, breakeven = project_monthly_costs(
+            avg_prompt_tokens=avg_prompt,
+            avg_output_tokens=avg_output,
+            input_price_per_1m=input_price,
+            output_price_per_1m=output_price,
+            volumes=volumes,
+            local_hosting_scenarios=scenarios,
+        )
+
+        df_model_cost.insert(0, "output_price_per_1m", output_price)
+        df_model_cost.insert(0, "input_price_per_1m", input_price)
+        df_model_cost.insert(0, "avg_output_tokens", round(avg_output, 2))
+        df_model_cost.insert(0, "avg_prompt_tokens", round(avg_prompt, 2))
+        df_model_cost.insert(0, "model", model_label)
+        cost_frames.append(df_model_cost)
+
+        cost_per_msg = (
+            float(df_model_cost["custo_por_msg_usd"].iloc[0])
+            if not df_model_cost.empty
+            else 0.0
+        )
+        breakeven_row: dict[str, Any] = {
+            "model": model_label,
+            "custo_por_msg_usd": cost_per_msg,
+        }
+        for scenario_name in scenarios:
+            breakeven_row[scenario_name] = breakeven.get(scenario_name)
+        breakeven_rows.append(breakeven_row)
+
+    df_monthly_costs = pd.concat(cost_frames, ignore_index=True)
+    df_breakeven = pd.DataFrame(breakeven_rows)
+    return df_monthly_costs, df_breakeven

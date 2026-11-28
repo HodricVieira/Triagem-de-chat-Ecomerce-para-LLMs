@@ -11,81 +11,30 @@ from pathlib import Path
 from typing import Any, Literal, Sequence
 
 import pandas as pd
-from pydantic import BaseModel, Field
 
-from src.data_loader import INTENT_DESCRIPTIONS, INTENT_LABELS
+from src.data_loader import INTENT_LABELS
+from src.prompting import (
+    INTENT_DESCRIPTIONS_V2,
+    OUTPUT_COLUMNS,
+    DynamicFewShotRetriever,
+    IntentLiteral,
+    IntentPrediction,
+    IntentPredictionCoT,
+    build_system_instruction,
+    build_user_prompt,
+)
 
-IntentLiteral = Literal[
-    "cancelamento",
-    "compra",
-    "duvida_produto",
-    "duvida_servico",
-    "elogio",
-    "outros",
-    "reclamacao",
-    "saudacao",
-    "suporte_tecnico",
+__all__ = [
+    "DynamicFewShotRetriever",
+    "INTENT_DESCRIPTIONS_V2",
+    "IntentLiteral",
+    "IntentPrediction",
+    "IntentPredictionCoT",
+    "OUTPUT_COLUMNS",
+    "build_system_instruction",
+    "build_user_prompt",
+    "evaluate_gemini",
 ]
-
-OUTPUT_COLUMNS: list[str] = [
-    "idx",
-    "text",
-    "pred_label",
-    "latency_ms",
-    "prompt_tokens",
-    "output_tokens",
-    "total_tokens",
-    "status",
-    "error",
-]
-
-
-class IntentPrediction(BaseModel):
-    """Schema estruturado garantindo que o LLM retorne uma das 9 intenções válidas."""
-
-    intent: IntentLiteral = Field(
-        description="Rótulo exato da intenção principal da mensagem do cliente."
-    )
-
-
-def build_system_instruction() -> str:
-    """Constrói a instrução de sistema em PT-BR descrevendo as 9 classes de intenção."""
-    classes_block = "\n".join(
-        f"- {label}: {INTENT_DESCRIPTIONS[label]}" for label in INTENT_LABELS
-    )
-    return (
-        "Você é um sistema de triagem automática de mensagens informais de atendimento "
-        "ao cliente em português brasileiro (gírias, abreviações, erros de digitação e "
-        "ausência de pontuação).\n"
-        "Sua tarefa é classificar a mensagem do cliente em EXATAMENTE UMA das "
-        "intenções abaixo:\n"
-        f"{classes_block}\n\n"
-        "Responda estritamente no formato JSON solicitado, escolhendo apenas um dos "
-        "rótulos exatos listados acima."
-    )
-
-
-def build_user_prompt(
-    text: str,
-    few_shot_examples: Sequence[dict[str, str]] | None = None,
-) -> str:
-    """Formata o prompt do usuário para inferência zero-shot ou few-shot."""
-    if few_shot_examples:
-        formatted_examples = "\n".join(
-            f'{idx}. Mensagem: "{ex["text"]}" -> Intenção: {ex["intent"]}'
-            for idx, ex in enumerate(few_shot_examples, start=1)
-        )
-        return (
-            "Considere os exemplos rotulados abaixo como referência:\n"
-            f"{formatted_examples}\n\n"
-            "Agora classifique a nova mensagem abaixo:\n"
-            f'Mensagem do cliente: "{text}"'
-        )
-
-    return (
-        "Classifique a intenção da mensagem abaixo:\n"
-        f'Mensagem do cliente: "{text}"'
-    )
 
 
 def _load_cache(cache_path: Path) -> dict[int, dict[str, Any]]:
@@ -104,6 +53,7 @@ def _load_cache(cache_path: Path) -> dict[int, dict[str, Any]]:
             except json.JSONDecodeError:
                 continue
             if record.get("status") == "ok" and "idx" in record:
+                record.setdefault("reasoning", None)
                 cached[int(record["idx"])] = record
     return cached
 
@@ -139,17 +89,24 @@ def _mock_predict(
     text: str,
     system_instruction: str,
     user_prompt: str,
+    use_cot: bool = False,
 ) -> dict[str, Any]:
     """Gera predição determinística offline para testes sem chamadas de rede."""
     digest = hashlib.md5(text.encode("utf-8")).digest()
     pred_label = INTENT_LABELS[digest[0] % len(INTENT_LABELS)]
     prompt_words = len(system_instruction.split()) + len(user_prompt.split())
     prompt_tokens = max(20, int(prompt_words * 1.4))
-    output_tokens = 8
+    output_tokens = 28 if use_cot else 8
+    reasoning = (
+        f"Raciocínio simulado: evidências apontam para '{pred_label}'."
+        if use_cot
+        else None
+    )
     return {
         "idx": idx,
         "text": text,
         "pred_label": pred_label,
+        "reasoning": reasoning,
         "latency_ms": 110.0 + float(digest[1] % 35),
         "prompt_tokens": prompt_tokens,
         "output_tokens": output_tokens,
@@ -166,13 +123,15 @@ def _call_gemini_with_retry(
     system_instruction: str,
     user_prompt: str,
     max_retries: int,
-) -> tuple[str, float, int, int, int]:
+    use_cot: bool = False,
+) -> tuple[str, str | None, float, int, int, int]:
     """Executa uma chamada ao Gemini com backoff exponencial para falhas transitórias."""
+    schema = IntentPredictionCoT if use_cot else IntentPrediction
     config = types_module.GenerateContentConfig(
         system_instruction=system_instruction,
         temperature=0.0,
         response_mime_type="application/json",
-        response_schema=IntentPrediction,
+        response_schema=schema,
     )
 
     last_exc: Exception | None = None
@@ -186,14 +145,22 @@ def _call_gemini_with_retry(
             )
             latency_ms = (time.perf_counter() - start) * 1000.0
 
-            parsed = IntentPrediction.model_validate_json(response.text)
+            parsed = schema.model_validate_json(response.text)
+            reasoning = getattr(parsed, "reasoning", None)
             usage = getattr(response, "usage_metadata", None)
             prompt_tokens = int(getattr(usage, "prompt_token_count", 0) or 0)
             output_tokens = int(getattr(usage, "candidates_token_count", 0) or 0)
             total_tokens = int(
                 getattr(usage, "total_token_count", 0) or (prompt_tokens + output_tokens)
             )
-            return parsed.intent, latency_ms, prompt_tokens, output_tokens, total_tokens
+            return (
+                parsed.intent,
+                reasoning,
+                latency_ms,
+                prompt_tokens,
+                output_tokens,
+                total_tokens,
+            )
         except Exception as exc:  # noqa: BLE001
             last_exc = exc
             if attempt >= max_retries or not _is_transient_error(exc):
@@ -215,18 +182,26 @@ def evaluate_gemini(
     max_retries: int = 4,
     request_delay_s: float = 0.0,
     mock: bool = False,
+    prompt_version: Literal["v1", "v2"] = "v2",
+    use_cot: bool = False,
+    few_shot_retriever: DynamicFewShotRetriever | None = None,
+    dynamic_k: int = 9,
 ) -> pd.DataFrame:
-    """Avalia uma lista de mensagens com Gemini Flash-Lite em modo zero_shot ou few_shot."""
+    """Avalia uma lista de mensagens com Gemini em modo zero_shot ou few_shot."""
     if mode not in ("zero_shot", "few_shot"):
         raise ValueError(f"Modo inválido: '{mode}'. Use 'zero_shot' ou 'few_shot'.")
-    if mode == "few_shot" and not few_shot_examples:
-        raise ValueError("few_shot_examples deve ser fornecido quando mode='few_shot'.")
+    if mode == "few_shot" and not few_shot_examples and few_shot_retriever is None:
+        raise ValueError(
+            "few_shot_examples ou few_shot_retriever deve ser fornecido quando mode='few_shot'."
+        )
 
     if not texts:
         return pd.DataFrame(columns=OUTPUT_COLUMNS)
 
-    active_examples = few_shot_examples if mode == "few_shot" else None
-    system_instruction = build_system_instruction()
+    system_instruction = build_system_instruction(
+        prompt_version=prompt_version,
+        use_cot=use_cot,
+    )
 
     resolved_cache_path = Path(cache_path) if cache_path is not None else None
     cached_records = _load_cache(resolved_cache_path) if resolved_cache_path else {}
@@ -249,17 +224,38 @@ def evaluate_gemini(
     for idx, text in enumerate(texts):
         cached = cached_records.get(idx)
         if cached is not None and cached.get("text") == text:
+            cached.setdefault("reasoning", None)
             records.append(cached)
             continue
 
-        user_prompt = build_user_prompt(text, few_shot_examples=active_examples)
+        if mode == "few_shot":
+            active_examples = (
+                few_shot_retriever.retrieve(text, k=dynamic_k)
+                if few_shot_retriever is not None
+                else few_shot_examples
+            )
+        else:
+            active_examples = None
+
+        user_prompt = build_user_prompt(
+            text,
+            few_shot_examples=active_examples,
+            use_cot=use_cot,
+        )
 
         if mock:
-            record = _mock_predict(idx, text, system_instruction, user_prompt)
+            record = _mock_predict(
+                idx,
+                text,
+                system_instruction,
+                user_prompt,
+                use_cot=use_cot,
+            )
         else:
             try:
                 (
                     pred_label,
+                    reasoning,
                     latency_ms,
                     prompt_tokens,
                     output_tokens,
@@ -271,11 +267,13 @@ def evaluate_gemini(
                     system_instruction=system_instruction,
                     user_prompt=user_prompt,
                     max_retries=max_retries,
+                    use_cot=use_cot,
                 )
                 record = {
                     "idx": idx,
                     "text": text,
                     "pred_label": pred_label,
+                    "reasoning": reasoning,
                     "latency_ms": latency_ms,
                     "prompt_tokens": prompt_tokens,
                     "output_tokens": output_tokens,
@@ -288,6 +286,7 @@ def evaluate_gemini(
                     "idx": idx,
                     "text": text,
                     "pred_label": None,
+                    "reasoning": None,
                     "latency_ms": 0.0,
                     "prompt_tokens": 0,
                     "output_tokens": 0,

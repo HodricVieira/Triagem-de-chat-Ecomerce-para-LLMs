@@ -1,6 +1,8 @@
 datasets
 transformers
 torch
+accelerate
+bitsandbytes
 scikit-learn
 joblib
 google-genai
