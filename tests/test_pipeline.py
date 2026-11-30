@@ -652,3 +652,197 @@ def test_notebook_r6_r7_compliance() -> None:
         assert not windows_path_pattern.search(cell_text), (
             f"Caminho absoluto Windows encontrado na célula {idx}"
         )
+
+
+def _install_fake_genai(monkeypatch: pytest.MonkeyPatch, fake_client_cls: type) -> dict[str, Any]:
+    import types as py_types
+
+    captured: dict[str, Any] = {"clients": []}
+
+    class FakeHttpOptions:
+        def __init__(self, timeout: int | None = None) -> None:
+            self.timeout = timeout
+
+    class FakeThinkingConfig:
+        def __init__(self, thinking_budget: int | None = None) -> None:
+            self.thinking_budget = thinking_budget
+
+    class FakeGenerateContentConfig:
+        def __init__(self, **kwargs: Any) -> None:
+            self.kwargs = kwargs
+
+    fake_types = py_types.ModuleType("google.genai.types")
+    fake_types.HttpOptions = FakeHttpOptions  # type: ignore[attr-defined]
+    fake_types.ThinkingConfig = FakeThinkingConfig  # type: ignore[attr-defined]
+    fake_types.GenerateContentConfig = FakeGenerateContentConfig  # type: ignore[attr-defined]
+
+    def _client_factory(**kwargs: Any) -> Any:
+        instance = fake_client_cls(**kwargs)
+        captured["clients"].append({"kwargs": kwargs, "instance": instance})
+        return instance
+
+    fake_genai = py_types.ModuleType("google.genai")
+    fake_genai.Client = _client_factory  # type: ignore[attr-defined]
+    fake_genai.types = fake_types  # type: ignore[attr-defined]
+
+    fake_google = py_types.ModuleType("google")
+    fake_google.genai = fake_genai  # type: ignore[attr-defined]
+
+    monkeypatch.setitem(sys.modules, "google", fake_google)
+    monkeypatch.setitem(sys.modules, "google.genai", fake_genai)
+    monkeypatch.setitem(sys.modules, "google.genai.types", fake_types)
+    return captured
+
+
+def test_gemini_fail_fast_on_consecutive_errors_and_daily_quota(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import src.llm_eval as llm_eval_mod
+
+    monkeypatch.setattr(llm_eval_mod.time, "sleep", lambda *_args, **_kwargs: None)
+
+    call_counts = {"count": 0}
+
+    class FakeModels429:
+        def generate_content(self, **_kwargs: Any) -> Any:
+            call_counts["count"] += 1
+            raise RuntimeError("429 RESOURCE_EXHAUSTED rate limit exceeded")
+
+    class FakeClient429:
+        def __init__(self, **_kwargs: Any) -> None:
+            self.models = FakeModels429()
+
+    _install_fake_genai(monkeypatch, FakeClient429)
+
+    texts = ["msg 0", "msg 1", "msg 2", "msg 3", "msg 4"]
+    cache_path = tmp_path / "fail_fast.jsonl"
+    cache_path.write_text(
+        json.dumps(
+            {
+                "idx": 0,
+                "text": texts[0],
+                "pred_label": "compra",
+                "reasoning": None,
+                "latency_ms": 50.0,
+                "prompt_tokens": 10,
+                "output_tokens": 5,
+                "total_tokens": 15,
+                "status": "ok",
+                "error": None,
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    df = evaluate_gemini(
+        texts,
+        mode="zero_shot",
+        api_key="fake-key",
+        cache_path=cache_path,
+        max_retries=0,
+        max_consecutive_errors=2,
+        show_progress=False,
+        mock=False,
+    )
+    assert call_counts["count"] == 2
+    assert df.loc[0, "status"] == "ok"
+    assert df.loc[0, "pred_label"] == "compra"
+    assert (df.loc[1:4, "status"] == "error").all()
+    assert "Abortado" in str(df.loc[3, "error"])
+    assert "Abortado" in str(df.loc[4, "error"])
+
+    # Testa erro de cota diária: não deve fazer retry e aborta imediatamente
+    daily_calls = {"count": 0}
+
+    class FakeModelsDaily:
+        def generate_content(self, **_kwargs: Any) -> Any:
+            daily_calls["count"] += 1
+            raise RuntimeError(
+                "429 RESOURCE_EXHAUSTED GenerateRequestsPerDayPerProjectPerModel"
+            )
+
+    class FakeClientDaily:
+        def __init__(self, **_kwargs: Any) -> None:
+            self.models = FakeModelsDaily()
+
+    _install_fake_genai(monkeypatch, FakeClientDaily)
+
+    df_daily = evaluate_gemini(
+        ["a", "b", "c"],
+        mode="zero_shot",
+        api_key="fake-key",
+        max_retries=4,
+        max_consecutive_errors=8,
+        show_progress=False,
+        mock=False,
+    )
+    assert daily_calls["count"] == 1
+    assert (df_daily["status"] == "error").all()
+    assert "cota diária" in str(df_daily.loc[1, "error"])
+
+
+def test_gemini_thinking_budget_timeout_and_fallback(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import src.llm_eval as llm_eval_mod
+
+    sleep_calls: list[float] = []
+    monkeypatch.setattr(
+        llm_eval_mod.time, "sleep", lambda seconds: sleep_calls.append(seconds)
+    )
+
+    observed_configs: list[dict[str, Any]] = []
+
+    class FakeUsage:
+        prompt_token_count = 40
+        candidates_token_count = 12
+        total_token_count = 52
+
+    class FakeResponse:
+        text = '{"intent": "compra"}'
+        usage_metadata = FakeUsage()
+
+    class FakeModelsFallback:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def generate_content(self, **kwargs: Any) -> Any:
+            self.calls += 1
+            cfg_kwargs = dict(kwargs["config"].kwargs)
+            observed_configs.append(cfg_kwargs)
+            if self.calls == 1:
+                raise RuntimeError("thinking_budget is not supported for this model")
+            return FakeResponse()
+
+    class FakeClientFallback:
+        def __init__(self, **_kwargs: Any) -> None:
+            self.models = FakeModelsFallback()
+
+    captured = _install_fake_genai(monkeypatch, FakeClientFallback)
+
+    df = evaluate_gemini(
+        ["quero comprar agora"],
+        mode="zero_shot",
+        api_key="fake-key",
+        cache_path=tmp_path / "fallback.jsonl",
+        request_timeout_s=45.0,
+        thinking_budget=0,
+        max_retries=2,
+        show_progress=False,
+        mock=False,
+    )
+
+    assert len(captured["clients"]) == 1
+    http_opts = captured["clients"][0]["kwargs"]["http_options"]
+    assert http_opts.timeout == 45000
+
+    assert len(observed_configs) == 2
+    assert observed_configs[0]["thinking_config"].thinking_budget == 0
+    assert "thinking_config" not in observed_configs[1]
+    assert sleep_calls == []
+    assert df.loc[0, "status"] == "ok"
+    assert df.loc[0, "pred_label"] == "compra"

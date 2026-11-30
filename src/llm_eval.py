@@ -84,6 +84,47 @@ def _is_transient_error(exc: Exception) -> bool:
     return any(marker in msg for marker in transient_markers)
 
 
+def _is_daily_quota_error(exc: Exception) -> bool:
+    """Identifica erros de cota diária esgotada ou limite zero (sem sentido fazer retry)."""
+    msg = str(exc).lower()
+    daily_markers = (
+        "perday",
+        "per_day",
+        "requestsperday",
+        "daily",
+        "limit: 0",
+    )
+    return any(marker in msg for marker in daily_markers)
+
+
+def _format_short_error(exc: Exception, max_len: int = 160) -> str:
+    """Formata a mensagem de erro em linha única resumida para logs de progresso."""
+    compact = " ".join(str(exc).split())
+    if len(compact) <= max_len:
+        return compact
+    return compact[: max_len - 3] + "..."
+
+
+def _build_genai_client(
+    genai_module: Any,
+    types_module: Any,
+    api_key: str,
+    request_timeout_s: float | None,
+) -> Any:
+    """Instancia o cliente google-genai aplicando timeout HTTP explícito quando suportado."""
+    if (
+        request_timeout_s is not None
+        and request_timeout_s > 0
+        and hasattr(types_module, "HttpOptions")
+    ):
+        try:
+            http_options = types_module.HttpOptions(timeout=int(request_timeout_s * 1000))
+            return genai_module.Client(api_key=api_key, http_options=http_options)
+        except (TypeError, ValueError):
+            pass
+    return genai_module.Client(api_key=api_key)
+
+
 def _mock_predict(
     idx: int,
     text: str,
@@ -124,18 +165,28 @@ def _call_gemini_with_retry(
     user_prompt: str,
     max_retries: int,
     use_cot: bool = False,
+    thinking_budget: int | None = None,
+    sample_idx: int | None = None,
+    verbose: bool = False,
 ) -> tuple[str, str | None, float, int, int, int]:
     """Executa uma chamada ao Gemini com backoff exponencial para falhas transitórias."""
     schema = IntentPredictionCoT if use_cot else IntentPrediction
-    config = types_module.GenerateContentConfig(
-        system_instruction=system_instruction,
-        temperature=0.0,
-        response_mime_type="application/json",
-        response_schema=schema,
-    )
+    config_kwargs: dict[str, Any] = {
+        "system_instruction": system_instruction,
+        "temperature": 0.0,
+        "response_mime_type": "application/json",
+        "response_schema": schema,
+    }
+    if thinking_budget is not None and hasattr(types_module, "ThinkingConfig"):
+        config_kwargs["thinking_config"] = types_module.ThinkingConfig(
+            thinking_budget=thinking_budget
+        )
+    config = types_module.GenerateContentConfig(**config_kwargs)
 
     last_exc: Exception | None = None
-    for attempt in range(max_retries + 1):
+    attempt = 0
+    thinking_fallback_used = False
+    while attempt <= max_retries:
         try:
             start = time.perf_counter()
             response = client.models.generate_content(
@@ -163,10 +214,42 @@ def _call_gemini_with_retry(
             )
         except Exception as exc:  # noqa: BLE001
             last_exc = exc
+            if (
+                not thinking_fallback_used
+                and "thinking_config" in config_kwargs
+                and "thinking" in str(exc).lower()
+            ):
+                thinking_fallback_used = True
+                config_kwargs.pop("thinking_config", None)
+                config = types_module.GenerateContentConfig(**config_kwargs)
+                if verbose:
+                    print(
+                        f"  [idx={sample_idx}] thinking_budget não suportado; "
+                        "tentando novamente sem thinking_config.",
+                        flush=True,
+                    )
+                continue
+
+            if _is_daily_quota_error(exc):
+                raise
             if attempt >= max_retries or not _is_transient_error(exc):
                 raise
-            sleep_s = (2**attempt) + random.uniform(0.1, 0.6)
+
+            msg = str(exc).lower()
+            base = (
+                3.0
+                if ("429" in msg or "resource_exhausted" in msg or "resourceexhausted" in msg)
+                else 1.5
+            )
+            sleep_s = min(30.0, base * (2**attempt)) + random.uniform(0.2, 0.8)
+            if verbose:
+                print(
+                    f"  [idx={sample_idx}] erro transitório (tentativa {attempt + 1}/{max_retries + 1}): "
+                    f"{_format_short_error(exc)} — aguardando {sleep_s:.1f}s...",
+                    flush=True,
+                )
             time.sleep(sleep_s)
+            attempt += 1
 
     assert last_exc is not None
     raise last_exc
@@ -186,6 +269,10 @@ def evaluate_gemini(
     use_cot: bool = False,
     few_shot_retriever: DynamicFewShotRetriever | None = None,
     dynamic_k: int = 9,
+    request_timeout_s: float | None = 60.0,
+    thinking_budget: int | None = None,
+    max_consecutive_errors: int = 8,
+    show_progress: bool = True,
 ) -> pd.DataFrame:
     """Avalia uma lista de mensagens com Gemini em modo zero_shot ou few_shot."""
     if mode not in ("zero_shot", "few_shot"):
@@ -217,15 +304,53 @@ def evaluate_gemini(
         from google import genai
         from google.genai import types as genai_types
 
-        client = genai.Client(api_key=resolved_key)
+        client = _build_genai_client(genai, genai_types, resolved_key, request_timeout_s)
         types_module = genai_types
 
+    iterator: Any = enumerate(texts)
+    if not mock and show_progress:
+        cached_hits = sum(
+            1
+            for i, t in enumerate(texts)
+            if cached_records.get(i) is not None and cached_records[i].get("text") == t
+        )
+        print(
+            f"[{model_name} | {mode}] Cache hit: {cached_hits}/{len(texts)} | "
+            f"Chamadas pendentes: {len(texts) - cached_hits}",
+            flush=True,
+        )
+        try:
+            from tqdm.auto import tqdm
+
+            iterator = tqdm(enumerate(texts), total=len(texts), desc=f"{model_name} [{mode}]")
+        except ImportError:
+            iterator = enumerate(texts)
+
+    consecutive_errors = 0
+    aborted_reason: str | None = None
     records: list[dict[str, Any]] = []
-    for idx, text in enumerate(texts):
+    for idx, text in iterator:
         cached = cached_records.get(idx)
         if cached is not None and cached.get("text") == text:
             cached.setdefault("reasoning", None)
             records.append(cached)
+            continue
+
+        if aborted_reason is not None:
+            records.append(
+                {
+                    "idx": idx,
+                    "text": text,
+                    "pred_label": None,
+                    "reasoning": None,
+                    "latency_ms": 0.0,
+                    "prompt_tokens": 0,
+                    "output_tokens": 0,
+                    "total_tokens": 0,
+                    "status": "error",
+                    "error": aborted_reason,
+                }
+            )
             continue
 
         if mode == "few_shot":
@@ -268,7 +393,11 @@ def evaluate_gemini(
                     user_prompt=user_prompt,
                     max_retries=max_retries,
                     use_cot=use_cot,
+                    thinking_budget=thinking_budget,
+                    sample_idx=idx,
+                    verbose=show_progress,
                 )
+                consecutive_errors = 0
                 record = {
                     "idx": idx,
                     "text": text,
@@ -282,6 +411,21 @@ def evaluate_gemini(
                     "error": None,
                 }
             except Exception as exc:  # noqa: BLE001
+                consecutive_errors += 1
+                short_err = _format_short_error(exc)
+                if show_progress:
+                    print(f"  [idx={idx}] FALHA: {short_err}", flush=True)
+                if _is_daily_quota_error(exc):
+                    aborted_reason = f"Abortado por cota diária esgotada: {short_err}"
+                    if show_progress:
+                        print(f"  {aborted_reason}", flush=True)
+                elif max_consecutive_errors > 0 and consecutive_errors >= max_consecutive_errors:
+                    aborted_reason = (
+                        f"Abortado após {consecutive_errors} erros consecutivos "
+                        f"(último: {short_err})"
+                    )
+                    if show_progress:
+                        print(f"  {aborted_reason}", flush=True)
                 record = {
                     "idx": idx,
                     "text": text,
@@ -295,7 +439,7 @@ def evaluate_gemini(
                     "error": str(exc),
                 }
 
-            if request_delay_s > 0:
+            if request_delay_s > 0 and aborted_reason is None:
                 time.sleep(request_delay_s)
 
         if resolved_cache_path is not None and record["status"] == "ok":
