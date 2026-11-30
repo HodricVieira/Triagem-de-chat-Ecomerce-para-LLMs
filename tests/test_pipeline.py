@@ -575,6 +575,8 @@ def test_build_multi_model_cost_comparison() -> None:
     )
 
     assert "gemini-3.5-flash" in DEFAULT_API_PRICING_PER_1M
+    assert "gpt-4o-mini" in DEFAULT_API_PRICING_PER_1M
+    assert "openai/gpt-4o-mini" in DEFAULT_API_PRICING_PER_1M
     specs = {
         "Gemini Lite ZS": {
             "model_name": "gemini-3.1-flash-lite-preview",
@@ -846,3 +848,276 @@ def test_gemini_thinking_budget_timeout_and_fallback(
     assert sleep_calls == []
     assert df.loc[0, "status"] == "ok"
     assert df.loc[0, "pred_label"] == "compra"
+
+
+def test_openai_compat_mock_cot_dynamic_cache_and_lazy_import(tmp_path: Path) -> None:
+    from src.openai_compat_eval import evaluate_openai_compat
+    from src.prompting import DynamicFewShotRetriever
+
+    assert "openai" not in sys.modules
+
+    train_texts, train_labels = _make_synthetic_train(n_per_class=2)
+    retriever = DynamicFewShotRetriever(train_texts, train_labels)
+    test_texts = ["quero comprar um curso online", "oi tudo bem"]
+
+    zs_cache = tmp_path / "oai_zs.jsonl"
+    df_zs = evaluate_openai_compat(
+        test_texts,
+        mode="zero_shot",
+        provider="github_models",
+        prompt_version="v2",
+        use_cot=False,
+        cache_path=zs_cache,
+        mock=True,
+    )
+    df_fs = evaluate_openai_compat(
+        test_texts,
+        mode="few_shot",
+        provider="github_models",
+        few_shot_retriever=retriever,
+        dynamic_k=4,
+        prompt_version="v2",
+        use_cot=True,
+        cache_path=tmp_path / "oai_fs_cot.jsonl",
+        mock=True,
+    )
+
+    assert "openai" not in sys.modules
+    assert list(df_zs.columns) == OUTPUT_COLUMNS
+    assert df_zs["reasoning"].isna().all()
+    assert df_fs["reasoning"].notna().all()
+    assert df_fs["prompt_tokens"].mean() > df_zs["prompt_tokens"].mean()
+    assert df_fs["output_tokens"].mean() > df_zs["output_tokens"].mean()
+
+    # Reprocessa entradas com status="error" e preserva entradas "ok"
+    zs_cache.write_text(
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "idx": 0,
+                        "text": test_texts[0],
+                        "pred_label": "compra",
+                        "latency_ms": 80.0,
+                        "prompt_tokens": 45,
+                        "output_tokens": 8,
+                        "total_tokens": 53,
+                        "status": "ok",
+                        "error": None,
+                    },
+                    ensure_ascii=False,
+                ),
+                json.dumps(
+                    {
+                        "idx": 1,
+                        "text": test_texts[1],
+                        "pred_label": None,
+                        "reasoning": None,
+                        "latency_ms": 0.0,
+                        "prompt_tokens": 0,
+                        "output_tokens": 0,
+                        "total_tokens": 0,
+                        "status": "error",
+                        "error": "429 rate limit",
+                    },
+                    ensure_ascii=False,
+                ),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    df_retried = evaluate_openai_compat(
+        test_texts,
+        mode="zero_shot",
+        cache_path=zs_cache,
+        mock=True,
+    )
+    assert df_retried.loc[0, "pred_label"] == "compra"
+    assert df_retried.loc[1, "status"] == "ok"
+    assert set(df_retried["pred_label"]).issubset(set(INTENT_LABELS))
+    assert "openai" not in sys.modules
+
+
+def _install_fake_openai(
+    monkeypatch: pytest.MonkeyPatch, fake_completions_cls: type
+) -> dict[str, Any]:
+    import types as py_types
+
+    captured: dict[str, Any] = {"clients": []}
+
+    class FakeChat:
+        def __init__(self, completions: Any) -> None:
+            self.completions = completions
+
+    class FakeOpenAI:
+        def __init__(self, **kwargs: Any) -> None:
+            completions = fake_completions_cls()
+            self.chat = FakeChat(completions)
+            captured["clients"].append({"kwargs": kwargs, "completions": completions})
+
+    fake_openai_mod = py_types.ModuleType("openai")
+    fake_openai_mod.OpenAI = FakeOpenAI  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "openai", fake_openai_mod)
+    return captured
+
+
+def test_openai_compat_provider_resolution_schema_fallback_and_fail_fast(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import src.openai_compat_eval as oai_eval_mod
+    from src.openai_compat_eval import (
+        evaluate_openai_compat,
+        resolve_openai_compat_config,
+    )
+
+    monkeypatch.setattr(
+        oai_eval_mod.time, "sleep", lambda *_args, **_kwargs: None
+    )
+
+    key, base_url, model_name = resolve_openai_compat_config(
+        provider="github_models",
+        api_key="ghp_test_token",
+    )
+    assert key == "ghp_test_token"
+    assert base_url == "https://models.github.ai/inference"
+    assert model_name == "openai/gpt-4o-mini"
+
+    with pytest.raises(ValueError, match="Provedor inválido"):
+        resolve_openai_compat_config(provider="desconhecido")
+
+    # 1. Testa fallback json_schema -> json_object sem dormir e parâmetros do cliente OpenAI
+    observed_calls: list[dict[str, Any]] = []
+    sleep_calls: list[float] = []
+    monkeypatch.setattr(
+        oai_eval_mod.time, "sleep", lambda seconds: sleep_calls.append(seconds)
+    )
+
+    class FakeMessage:
+        content = '{"intent": "compra"}'
+
+    class FakeChoice:
+        message = FakeMessage()
+
+    class FakeUsage:
+        prompt_tokens = 120
+        completion_tokens = 9
+        total_tokens = 129
+
+    class FakeCompletionResponse:
+        choices = [FakeChoice()]
+        usage = FakeUsage()
+
+    class FakeCompletionsFallback:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def create(self, **kwargs: Any) -> Any:
+            self.calls += 1
+            observed_calls.append(dict(kwargs))
+            if self.calls == 1:
+                raise RuntimeError("json_schema response_format is not supported")
+            return FakeCompletionResponse()
+
+    captured = _install_fake_openai(monkeypatch, FakeCompletionsFallback)
+
+    df_ok = evaluate_openai_compat(
+        ["quero comprar agora"],
+        mode="zero_shot",
+        provider="github_models",
+        api_key="ghp_test_token",
+        cache_path=tmp_path / "oai_fallback.jsonl",
+        request_timeout_s=45.0,
+        max_retries=2,
+        show_progress=False,
+        mock=False,
+    )
+    assert len(captured["clients"]) == 1
+    client_kwargs = captured["clients"][0]["kwargs"]
+    assert client_kwargs["base_url"] == "https://models.github.ai/inference"
+    assert client_kwargs["timeout"] == 45.0
+    assert client_kwargs["max_retries"] == 0
+
+    assert len(observed_calls) == 2
+    assert observed_calls[0]["response_format"]["type"] == "json_schema"
+    assert observed_calls[1]["response_format"] == {"type": "json_object"}
+    assert sleep_calls == []
+    assert df_ok.loc[0, "status"] == "ok"
+    assert df_ok.loc[0, "pred_label"] == "compra"
+    assert df_ok.loc[0, "prompt_tokens"] == 120
+    assert df_ok.loc[0, "output_tokens"] == 9
+
+    # 2. Testa fail-fast com erros consecutivos preservando cache
+    consec_calls = {"count": 0}
+
+    class FakeCompletions429:
+        def create(self, **_kwargs: Any) -> Any:
+            consec_calls["count"] += 1
+            raise RuntimeError("429 rate limit exceeded")
+
+    _install_fake_openai(monkeypatch, FakeCompletions429)
+
+    texts = ["msg 0", "msg 1", "msg 2", "msg 3"]
+    ff_cache = tmp_path / "oai_ff.jsonl"
+    ff_cache.write_text(
+        json.dumps(
+            {
+                "idx": 0,
+                "text": texts[0],
+                "pred_label": "saudacao",
+                "reasoning": None,
+                "latency_ms": 40.0,
+                "prompt_tokens": 20,
+                "output_tokens": 5,
+                "total_tokens": 25,
+                "status": "ok",
+                "error": None,
+            },
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+    df_ff = evaluate_openai_compat(
+        texts,
+        mode="zero_shot",
+        provider="github_models",
+        api_key="ghp_test_token",
+        cache_path=ff_cache,
+        max_retries=0,
+        max_consecutive_errors=2,
+        show_progress=False,
+        mock=False,
+    )
+    assert consec_calls["count"] == 2
+    assert df_ff.loc[0, "status"] == "ok"
+    assert df_ff.loc[0, "pred_label"] == "saudacao"
+    assert (df_ff.loc[1:3, "status"] == "error").all()
+    assert "Abortado" in str(df_ff.loc[3, "error"])
+
+    # 3. Testa abort imediato em insufficient_quota / cota diária
+    quota_calls = {"count": 0}
+
+    class FakeCompletionsQuota:
+        def create(self, **_kwargs: Any) -> Any:
+            quota_calls["count"] += 1
+            raise RuntimeError("429 insufficient_quota: daily limit reached")
+
+    _install_fake_openai(monkeypatch, FakeCompletionsQuota)
+
+    df_quota = evaluate_openai_compat(
+        ["a", "b", "c"],
+        mode="zero_shot",
+        provider="openai",
+        api_key="sk-test",
+        max_retries=4,
+        max_consecutive_errors=8,
+        show_progress=False,
+        mock=False,
+    )
+    assert quota_calls["count"] == 1
+    assert (df_quota["status"] == "error").all()
+    assert "cota diária" in str(df_quota.loc[1, "error"])

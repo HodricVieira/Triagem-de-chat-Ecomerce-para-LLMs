@@ -28,6 +28,8 @@ DEFAULT_API_PRICING_PER_1M: dict[str, dict[str, float]] = {
     "gemini-3.1-flash-lite-preview": {"input": 0.10, "output": 0.40},
     "gemini-flash-lite": {"input": 0.10, "output": 0.40},
     "gemini-3.5-flash": {"input": 0.30, "output": 2.50},
+    "gpt-4o-mini": {"input": 0.15, "output": 0.60},
+    "openai/gpt-4o-mini": {"input": 0.15, "output": 0.60},
 }
 
 

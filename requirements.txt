@@ -6,6 +6,7 @@ bitsandbytes
 scikit-learn
 joblib
 google-genai
+openai
 pydantic
 python-dotenv
 pandas
