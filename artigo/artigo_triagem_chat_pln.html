@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classificação de Intenção em Mensagens Informais de Atendimento ao Cliente em Português Brasileiro</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 21mm 19mm 22mm 19mm;
+      @top-left {
+        content: "Classificação de Intenção em Mensagens Informais (PT-BR) — PLN / UFPB";
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+        border-bottom: 0.4pt solid #cbd5e1;
+        padding-bottom: 3pt;
+        width: 100%;
+      }
+      @bottom-center {
+        content: counter(page);
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 8.5pt;
+        color: #475569;
+      }
+    }
+
+    @page :first {
+      margin-top: 18mm;
+      @top-left {
+        content: none;
+        border: none;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Georgia", "Times New Roman", serif;
+      font-size: 10.4pt;
+      line-height: 1.52;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      text-align: justify;
+      hyphens: auto;
+    }
+
+    /* Header / Title Block */
+    .paper-header {
+      text-align: center;
+      border-bottom: 1.8pt solid #1b365d;
+      padding-bottom: 13pt;
+      margin-bottom: 16pt;
+    }
+
+    .institution-line {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.6pt;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 3pt;
+    }
+
+    .course-line {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.6pt;
+      color: #64748b;
+      margin-bottom: 10pt;
+    }
+
+    h1.paper-title {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 16.2pt;
+      line-height: 1.26;
+      font-weight: 700;
+      color: #0f294a;
+      margin: 0 0 11pt 0;
+      text-align: center;
+    }
+
+    .author-block {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10pt;
+      color: #1e293b;
+      margin-top: 4pt;
+    }
+
+    .author-name {
+      font-weight: 700;
+      font-size: 10.6pt;
+      color: #0f172a;
+    }
+
+    .author-meta {
+      font-size: 9.2pt;
+      color: #475569;
+      margin-top: 2pt;
+    }
+
+    /* Abstract Box */
+    .abstract-box {
+      background: #f8fafc;
+      border-left: 3pt solid #1b365d;
+      border-top: 0.5pt solid #e2e8f0;
+      border-right: 0.5pt solid #e2e8f0;
+      border-bottom: 0.5pt solid #e2e8f0;
+      padding: 11pt 14pt;
+      margin: 12pt 0 14pt 0;
+      font-size: 9.6pt;
+      line-height: 1.46;
+      break-inside: avoid;
+    }
+
+    .abstract-title {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 9.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #1b365d;
+      margin: 0 0 4pt 0;
+    }
+
+    .abstract-box p {
+      margin: 0 0 6pt 0;
+    }
+
+    .keywords {
+      font-size: 9pt;
+      color: #334155;
+      margin-top: 4pt;
+      margin-bottom: 0 !important;
+    }
+
+    /* Headings */
+    h2 {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 12.6pt;
+      font-weight: 700;
+      color: #0f294a;
+      border-bottom: 0.8pt solid #cbd5e1;
+      padding-bottom: 3pt;
+      margin: 18pt 0 8pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    h3 {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.8pt;
+      font-weight: 700;
+      color: #1e3a5f;
+      margin: 13pt 0 5pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    h4 {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10pt;
+      font-weight: 700;
+      color: #334155;
+      margin: 9pt 0 4pt 0;
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 7.5pt 0;
+    }
+
+    ul, ol {
+      margin: 4pt 0 8pt 0;
+      padding-left: 18pt;
+    }
+
+    li {
+      margin-bottom: 3.5pt;
+    }
+
+    code {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 8.8pt;
+      background: #f1f5f9;
+      padding: 0.8pt 3pt;
+      border-radius: 2pt;
+      color: #0f172a;
+    }
+
+    /* Callout for Research Question */
+    .rq-box {
+      background: #eff6ff;
+      border: 0.7pt solid #bfdbfe;
+      border-left: 3pt solid #1d4ed8;
+      padding: 9pt 12pt;
+      margin: 9pt 0 11pt 0;
+      font-size: 9.8pt;
+      break-inside: avoid;
+    }
+
+    .rq-label {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-weight: 700;
+      color: #1e40af;
+      font-size: 9.2pt;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      display: block;
+      margin-bottom: 3pt;
+    }
+
+    /* Formula block */
+    .formula-block {
+      background: #f8fafc;
+      border: 0.5pt solid #e2e8f0;
+      padding: 7pt 12pt;
+      margin: 8pt 0 10pt 0;
+      text-align: center;
+      font-family: "Georgia", "Times New Roman", serif;
+      font-size: 10pt;
+      break-inside: avoid;
+    }
+
+    /* Tables */
+    .table-wrap {
+      margin: 10pt 0 13pt 0;
+      break-inside: avoid;
+    }
+
+    .table-wrap.allow-break {
+      break-inside: auto;
+    }
+
+    .table-caption {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 9.1pt;
+      color: #1e293b;
+      margin-bottom: 4.5pt;
+      text-align: left;
+      break-after: avoid;
+    }
+
+    .table-caption strong {
+      color: #0f294a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.2pt;
+      line-height: 1.32;
+      text-align: left;
+    }
+
+    thead {
+      display: table-header-group;
+    }
+
+    tr {
+      break-inside: avoid;
+    }
+
+    th {
+      background: #1b365d;
+      color: #ffffff;
+      font-weight: 600;
+      padding: 5pt 5pt;
+      border: 0.5pt solid #1b365d;
+      vertical-align: bottom;
+    }
+
+    td {
+      padding: 4.2pt 5pt;
+      border-bottom: 0.5pt solid #cbd5e1;
+      border-left: 0.4pt solid #e2e8f0;
+      border-right: 0.4pt solid #e2e8f0;
+      vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) {
+      background: #f8fafc;
+    }
+
+    tbody tr.highlight-row {
+      background: #eff6ff;
+      font-weight: 600;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    td.center, th.center {
+      text-align: center;
+    }
+
+    .best {
+      font-weight: 700;
+      color: #0f294a;
+    }
+
+    .table-note {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 7.8pt;
+      color: #475569;
+      margin-top: 3.5pt;
+      text-align: left;
+      line-height: 1.35;
+    }
+
+    /* Figures */
+    figure {
+      margin: 11pt 0 13pt 0;
+      text-align: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    figure img {
+      max-width: 100%;
+      height: auto;
+      border: 0.5pt solid #e2e8f0;
+      padding: 3pt;
+      background: #ffffff;
+    }
+
+    .fig-two-col {
+      display: flex;
+      gap: 8pt;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .fig-two-col .subfig {
+      flex: 1 1 50%;
+      max-width: 50%;
+    }
+
+    .fig-two-col .subfig img {
+      width: 100%;
+      height: auto;
+    }
+
+    .subfig-label {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.2pt;
+      color: #334155;
+      margin-top: 3pt;
+    }
+
+    figcaption {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 8.7pt;
+      color: #334155;
+      margin-top: 5pt;
+      text-align: justify;
+      line-height: 1.38;
+    }
+
+    figcaption strong {
+      color: #0f294a;
+    }
+
+    /* Error cards / badges */
+    .tag {
+      display: inline-block;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 7.4pt;
+      font-weight: 600;
+      padding: 1pt 4pt;
+      border-radius: 2pt;
+      white-space: nowrap;
+    }
+    .tag-ok { background: #dcfce7; color: #166534; }
+    .tag-err { background: #fee2e2; color: #991b1b; }
+    .tag-cat { background: #e0e7ff; color: #1e3a8a; }
+
+    /* References */
+    .references {
+      font-size: 9.2pt;
+      line-height: 1.44;
+    }
+
+    .references p {
+      padding-left: 18pt;
+      text-indent: -18pt;
+      margin-bottom: 5.5pt;
+      break-inside: avoid;
+      text-align: left;
+    }
+
+    .tbar {
+      display: inline-block;
+      border-top: 0.75pt solid currentColor;
+      padding-top: 0.3pt;
+      line-height: 0.9;
+    }
+
+    .nowrap {
+      white-space: nowrap;
+    }
+
+    .compact-table {
+      font-size: 7.75pt;
+    }
+    .compact-table th, .compact-table td {
+      padding: 3.6pt 4pt;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== CABEÇALHO ==================== -->
+  <header class="paper-header">
+    <div class="institution-line">Universidade Federal da Paraíba (UFPB) &middot; Centro de Informática (CI)</div>
+    <div class="course-line">Disciplina: Processamento de Linguagem Natural (2026.2) &middot; Prof. Dr. Yuri Malheiros</div>
+    <h1 class="paper-title">Classificação de Intenção em Mensagens Informais de Atendimento ao Cliente em Português Brasileiro: Uma Análise Comparativa entre BERTimbau, Baselines Clássicos, SLM Local e LLMs Comerciais</h1>
+    <div class="author-block">
+      <div class="author-name">Rodrigo Vieira de Oliveira</div>
+      <div class="author-meta">Matrícula: 20210027201 &middot; Centro de Informática, UFPB &middot; João Pessoa, PB, Brasil</div>
+      <div class="author-meta">Repositório de Reprodutibilidade: <code>github.com/HodricVieira/Triagem-de-chat-Ecomerce-para-LLMs</code></div>
+    </div>
+  </header>
+
+  <!-- ==================== RESUMO / ABSTRACT ==================== -->
+  <section class="abstract-box">
+    <div class="abstract-title">Resumo</div>
+    <p>
+      Pequenos negócios e prestadores de serviços locais dedicam tempo considerável à triagem manual de mensagens informais recebidas via redes sociais e aplicativos de mensageria, repletas de gírias, abreviações (<em>vc</em>, <em>td</em>, <em>ta</em>), erros de digitação e ausência de pontuação. Este artigo investiga o compromisso entre qualidade preditiva, latência operacional e viabilidade econômica na classificação de intenção em português brasileiro (PT-BR) informal, comparando nove configurações pertencentes a quatro paradigmas distintos sobre o conjunto de teste isolado (<em>n</em> = 95) do corpus <em>Brazilian Customer Service Conversations</em> (9 classes): (i) o modelo neural pré-treinado <strong>BERTimbau</strong> adaptado via <em>fine-tuning</em>; (ii) dois baselines clássicos locais com vetorização TF-IDF híbrida de palavras e n-gramas de caracteres (<strong>Regressão Logística</strong> e <strong>LinearSVC</strong>); (iii) um <em>Small Language Model</em> local quantizado em 4 bits (<strong>Qwen2.5-7B-Instruct</strong>); e (iv) duas APIs remotas (<strong>Gemini 3.1 Flash-Lite</strong> com saída estruturada + <em>Chain-of-Thought</em> e <strong>Perplexity Decider v1.3</strong> via OpenRouter Decisions API), nos regimes <em>Zero-Shot</em> e <em>Few-Shot</em> dinâmico (recuperação TF-IDF, <em>k</em> = 9). Os resultados mostram que os modelos supervisionados locais lideram o benchmark: o <strong>BERTimbau</strong> alcançou o maior <strong>F1-Macro (0,8184)</strong>, com 84,21% de acurácia, Kappa de Cohen &kappa; = 0,8205 e latência média de 10,22 ms (GPU T4), enquanto <strong>TF-IDF + LinearSVC</strong> obteve 85,26% de acurácia, F1-Macro de 0,8170, &kappa; = 0,8323 e latência de apenas 2,34 ms. Todos os modelos generativos e de decisão em <em>Zero-Shot</em> ficaram restritos a 54,74%&ndash;57,89% de acurácia, mas saltaram uniformemente para <strong>80,00%</strong> (&kappa; &approx; 0,771&ndash;0,772) com <em>Few-Shot</em> dinâmico. A projeção econômica revela que APIs <em>flash-lite</em> são vantajosas frente a uma VPS dedicada de US$ 10/mês em baixos volumes (&lt; 73,9 mil mensagens/mês), enquanto modelos locais proporcionam economia de 26,1% a 92,6% em escala (&ge; 100 mil msgs/mês), economia de 100% em infraestrutura já existente, privacidade integral (LGPD) e latência 33&times; a 1.955&times; menor. Por fim, a análise qualitativa de erros revela tanto fronteiras ontológicas ambíguas quanto ruído de anotação sintética e aprendizado de atalhos (<em>shortcut learning</em>) nos classificadores supervisionados.
+    </p>
+    <p class="keywords">
+      <strong>Palavras-chave:</strong> Classificação de Intenção; Português Brasileiro Informal; BERTimbau; Modelos de Linguagem (LLMs); Few-Shot Dinâmico; Análise de Custo-Benefício; Triagem de Atendimento.
+    </p>
+  </section>
+
+  <!-- ==================== 1. INTRODUÇÃO ==================== -->
+  <h2>1. Introdução</h2>
+  <p>
+    Empreendedores de nicho, comércios eletrônicos de pequeno porte e prestadores de serviços locais investem uma parcela expressiva de sua jornada diária respondendo manualmente a mensagens diretas recebidas via WhatsApp, Instagram e chats de atendimento. Essas interações frequentemente contêm dúvidas recorrentes sobre produtos, consultas de disponibilidade, relatos de problemas técnicos, reclamações ou pedidos de cancelamento expressos de maneira não estruturada. Automatizar a etapa inicial de <strong>triagem de intenção</strong> permite rotear rapidamente cada mensagem para fluxos automatizados, bases de conhecimento ou filas humanas prioritárias, aliviando a carga operacional sem degradar a experiência do cliente.
+  </p>
+  <p>
+    Contudo, a automação desse atendimento em português brasileiro (PT-BR) enfrenta obstáculos linguísticos e econômicos específicos. Do ponto de vista linguístico, a comunicação cotidiana em canais digitais é caracterizada por forte informalidade, abreviações (como <em>vc</em>, <em>td</em>, <em>ta</em>, <em>pra</em>), gírias (<em>eae</em>, <em>show</em>), erros ortográficos e ausência de acentuação ou pontuação &mdash; fenômenos conhecidos por degradar o desempenho de sistemas genéricos de Processamento de Linguagem Natural (PLN) treinados em prosa formal (Kumar et al., 2020). Do ponto de vista operacional e econômico, embora Modelos de Linguagem de Grande Escala (<em>Large Language Models</em> &mdash; LLMs) comerciais ofereçam flexibilidade imediata via engenharia de <em>prompts</em>, seu uso contínuo em produção introduz custos variáveis proporcionais ao consumo de tokens, latências de centenas a milhares de milissegundos, dependência de conectividade e cotas de terceiros, além de preocupações de privacidade sob a Lei Geral de Proteção de Dados (LGPD).
+  </p>
+  <p>
+    Diante desse cenário, este trabalho investiga sistematicamente alternativas de triagem automática para mensagens informais em PT-BR, contrastando modelos supervisionados compactos hospedados localmente (codificadores neurais pré-treinados e baselines lineares com TF-IDF) contra modelos generativos e de decisão de maior porte. Embora a concepção original do projeto abrangesse conjuntamente a classificação de intenção e a extração estruturada de entidades nomeadas (NER), o recorte experimental deste estudo concentra-se integralmente na <strong>classificação de intenção em 9 categorias</strong>, deixando a extração de entidades e a coleta de mensagens reais anonimizadas como extensões planejadas para trabalhos futuros. Dessa forma, o estudo busca responder à seguinte pergunta de pesquisa:
+  </p>
+
+  <div class="rq-box">
+    <span class="rq-label">Pergunta de Pesquisa</span>
+    Como o desempenho preditivo, a latência operacional e a eficiência de custo de um modelo pré-treinado adaptado via <em>fine-tuning</em> (BERTimbau) se comparam a baselines clássicos (TF-IDF + classificadores lineares), a um <em>Small Language Model</em> local quantizado (Qwen2.5-7B-Instruct 4-bit) e a LLMs via API (em regimes <em>Zero-Shot</em> e <em>Few-Shot</em> dinâmico) na classificação de intenção em mensagens informais de atendimento em português brasileiro?
+  </div>
+
+  <p>As principais contribuições deste artigo são:</p>
+  <ol>
+    <li><strong>Benchmark multi-paradigma em PT-BR informal:</strong> avaliação controlada e reprodutível de nove configurações abrangendo quatro paradigmas (encoder fine-tuned, modelos clássicos TF-IDF, SLM local em 4 bits e APIs comerciais/gratuitas de LLMs) sobre o mesmo conjunto de teste intocado (<em>n</em> = 95).</li>
+    <li><strong>Evidência empírica sobre calibração via Few-Shot dinâmico:</strong> quantificação do impacto da recuperação dinâmica de exemplos por similaridade TF-IDF (<em>k</em> = 9) associada a regras explícitas de desempate e <em>Chain-of-Thought</em> (CoT), demonstrando ganhos de +22,1 a +25,3 pontos percentuais sobre o regime <em>Zero-Shot</em>.</li>
+    <li><strong>Modelagem matemática de custos e <em>break-even</em> em escala:</strong> projeção financeira baseada no consumo real de tokens observados em teste (de 1 mil a 1 milhão de mensagens/mês), delineando os pontos exatos de equilíbrio econômico entre APIs <em>flash-lite</em> e hospedagem local.</li>
+    <li><strong>Análise crítica de erros e diagnóstico de ruído de anotação:</strong> taxonomia qualitativa baseada em casos concretos do conjunto de teste, expondo não apenas ambiguidades semânticas, mas também ruído de rotulagem sintética e aprendizado de atalhos (<em>shortcut learning</em>) nos modelos supervisionados.</li>
+  </ol>
+
+  <!-- ==================== 2. TRABALHOS RELACIONADOS ==================== -->
+  <h2>2. Trabalhos Relacionados</h2>
+  <p>
+    Para fundamentar o posicionamento deste trabalho, realizou-se uma busca bibliográfica nas bases <em>Google Scholar</em>, <em>arXiv</em> e <em>ACL Anthology</em> cobrindo o período de 2018 a 2026. Utilizaram-se combinações de descritores em inglês como <em>"intent classification informal text"</em>, <em>"named entity recognition Portuguese social media"</em>, <em>"BERTimbau fine-tuning"</em> e <em>"LLM vs Encoder models cost efficiency"</em>. De 13 artigos inicialmente triados com foco em arquiteturas Transformer, SLMs e LLMs, foram selecionados cinco trabalhos representativos diretamente alinhados aos eixos centrais desta investigação: pré-treinamento em português brasileiro, comparação de custo-eficiência entre encoders e LLMs, atendimento em comércio eletrônico e sensibilidade a ruído textual.
+  </p>
+  <p>
+    <strong>Souza et al. (2020)</strong> introduziram o <strong>BERTimbau</strong>, família de modelos BERT pré-treinados especificamente em português brasileiro sobre o corpus brWaC (versões Base com 110M de parâmetros e Large com 335M). Os autores estabeleceram o estado da arte em tarefas de Reconhecimento de Entidades Nomeadas (NER), Similaridade Semântica e Inferência Textual, superando o BERT multilíngue e consolidando o BERTimbau como referência para transferência de aprendizado em PT-BR. Contudo, sua avaliação concentrou-se em textos jornalísticos e enciclopédicos bem formados, sem explorar a informalidade extrema de mensagens de atendimento.
+  </p>
+  <p>
+    Em uma aplicação industrial voltada ao setor bancário brasileiro, <strong>Angelo et al. (2024)</strong> investigaram sistemas de roteamento semântico para mensagens de chat comparando modelos baseados em embeddings/BERT contra LLMs generativos (GPT em <em>zero-shot</em>, <em>few-shot</em> e QLoRA) em um corpus de 6.760 mensagens. O estudo demonstrou que classificadores baseados em embeddings e BERT atingiram acurácia próxima de 98,5%&ndash;98,9%, superando drasticamente a classificação <em>zero-shot</em> de LLMs (~53,7%), ao mesmo tempo em que reduziram os custos operacionais em cerca de 96%.
+  </p>
+  <p>
+    Na mesma direção de análise de eficiência, <strong>Elvas e Carvalho (2026)</strong> conduziram um benchmark empírico comparando modelos de linguagem especializados baseados em encoder (como o MediAlbertina) contra LLMs generativos de propósito geral (incluindo a família Llama) em textos clínicos reais em português. Os autores comprovaram que modelos encoder especializados superam LLMs generativos em precisão estruturada e revocação, demandando uma fração mínima de energia e poder computacional &mdash; argumento decisivo para cenários com restrições orçamentárias e requisitos de privacidade local.
+  </p>
+  <p>
+    No domínio específico de comércio eletrônico, <strong>Al-Tuama e Nasrawi (2022)</strong> investigaram o uso de agentes conversacionais baseados em aprendizado profundo para atividades de marketing e atendimento a clientes (incluindo arquiteturas recorrentes BiLSTM e sequência-a-sequência aplicadas a produtos da Amazon, com acurácia reportada de 94,75% na classificação de intenção), destacando que abordagens genéricas frequentemente exigem adaptação ao domínio e impõem custos contínuos de treinamento e manutenção. Por fim, <strong>Kumar et al. (2020)</strong> expuseram o "calcanhar de Aquiles" de modelos BERT frente a textos ruidosos contendo erros de digitação e ortografia nos benchmarks IMDB, SST-2 e STS-B: mesmo taxas moderadas de corrupção ortográfica (20%) provocam quedas severas de desempenho, causadas sobretudo pela fragmentação de palavras corrompidas pelo tokenizador WordPiece em subpalavras semanticamente distorcidas.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><strong>Tabela 1 &mdash;</strong> Síntese comparativa dos trabalhos relacionados selecionados e posicionamento do presente estudo.</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:15%;">Trabalho</th>
+          <th style="width:16%;">Tarefa(s)</th>
+          <th style="width:17%;">Dados / Domínio</th>
+          <th style="width:17%;">Técnica Principal</th>
+          <th style="width:17%;">Principais Resultados</th>
+          <th style="width:18%;">Diferença para Este Estudo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Souza et al. (2020)</strong></td>
+          <td>NER, STS e RTE</td>
+          <td>brWaC, HAREM / Geral (PT-BR)</td>
+          <td>BERTimbau (<em>Fine-tuning</em>)</td>
+          <td>Estado da arte em PT-BR frente ao mBERT.</td>
+          <td>Não avalia atendimento informal ruidoso nem compara custo contra LLMs.</td>
+        </tr>
+        <tr>
+          <td><strong>Angelo et al. (2024)</strong></td>
+          <td>Classificação de Intenção e Roteamento</td>
+          <td>Chat bancário e Spam (6.760 msgs, PT-BR)</td>
+          <td>BERT / Embeddings vs. LLMs (GPT)</td>
+          <td>BERT (~98,9%) superou LLM zero-shot (~53,7%); &minus;96% em custos.</td>
+          <td>Domínio bancário mais estruturado (4 classes); aqui tratamos 9 classes informais + SLM local e Few-Shot dinâmico.</td>
+        </tr>
+        <tr>
+          <td><strong>Elvas &amp; Carvalho (2026)</strong></td>
+          <td>NER e Extração Clínica Estruturada</td>
+          <td>Relatórios médicos reais (Português)</td>
+          <td>Encoders (MediAlbertina) vs. LLMs/SLMs</td>
+          <td>Encoders superam LLMs em precisão estruturada com custo energético muito inferior.</td>
+          <td>Domínio clínico formal; este estudo foca atendimento informal em pequenos negócios.</td>
+        </tr>
+        <tr>
+          <td><strong>Al-Tuama &amp; Nasrawi (2022)</strong></td>
+          <td>Classificação de Intenção e Chatbots</td>
+          <td>E-commerce / Produtos Amazon (Inglês)</td>
+          <td>BiLSTM, Seq2Seq e Deep Learning</td>
+          <td>Até 94,75% de acurácia em intenções de e-commerce.</td>
+          <td>Avalia inglês com redes recorrentes; aqui comparamos Transformers PT-BR, TF-IDF e LLMs atuais.</td>
+        </tr>
+        <tr>
+          <td><strong>Kumar et al. (2020)</strong></td>
+          <td>Análise de Sentimentos e STS</td>
+          <td>IMDB, SST-2, STS-B (ruído sintético, EN)</td>
+          <td>BERT e análise do tokenizador WordPiece</td>
+          <td>Degradação severa (até 60% de queda com 20% de ruído).</td>
+          <td>Foco em inglês; aqui confrontamos WordPiece (BERTimbau) com n-gramas de caracteres (TF-IDF) e LLMs em PT-BR.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    <strong>Lacuna de Pesquisa:</strong> Embora a literatura recente evidencie a competitividade de modelos encoder frente a LLMs em cenários formais ou regulados (bancário e clínico), carecem estudos empíricos sistemáticos em <strong>português brasileiro altamente informal</strong> que comparem, sob o mesmo protocolo experimental e com métricas padronizadas, um encoder ajustado (BERTimbau), baselines clássicos resilientes a ruído ortográfico (TF-IDF com n-gramas de caracteres), um SLM aberto quantizado em 4 bits e APIs modernas de baixo custo com recuperação <em>Few-Shot</em> dinâmica, articulando qualidade preditiva, latência real, análise de erros e <em>break-even</em> financeiro para pequenos negócios.
+  </p>
+
+  <!-- ==================== 3. METODOLOGIA ==================== -->
+  <h2>3. Metodologia</h2>
+  <p>
+    O delineamento experimental foi estruturado em um pipeline modular de avaliação comparativa, assegurando isolamento estrito do conjunto de teste, paridade de entradas entre todos os paradigmas avaliados e reprodutibilidade integral. As subseções a seguir detalham os dados, a abordagem proposta, os baselines, as métricas e o ambiente de execução.
+  </p>
+
+  <h3>3.1 Descrição dos Dados e Pré-processamento</h3>
+  <p>
+    Utilizou-se o corpus público <code>RichardSakaguchiMS/brazilian-customer-service-conversations</code> (Sakaguchi, 2025), disponibilizado no Hugging Face Hub. O conjunto de dados compreende <strong>944 conversas sintéticas</strong> de atendimento ao cliente em português brasileiro, geradas com o intuito de refletir interações reais em múltiplos segmentos comerciais (telecomunicações, cursos online, varejo eletrônico, bancos digitais, imobiliárias, delivery e clínicas). As mensagens contêm propositalmente marcas de informalidade típicas de mensageria instantânea, incluindo abreviações (<em>vc</em>, <em>td</em>, <em>ta</em>, <em>pra</em>), supressão de acentos gráficos, gírias (<em>eae</em>, <em>show</em>) e desvios de pontuação.
+  </p>
+  <p>
+    A partição oficial do dataset foi preservada integralmente, sem reamostragem nem mistura entre conjuntos: <strong>755 exemplos para treinamento (80,0%)</strong>, <strong>94 exemplos para validação (10,0%)</strong> e <strong>95 exemplos para teste (10,0%)</strong>. Para a tarefa de triagem inicial de intenção, definiu-se como entrada textual <em>x</em> exclusivamente a <strong>primeira mensagem enviada pelo cliente</strong> (<code>ex["messages"][0]["content"]</code>) e como alvo categórico <em>y</em> o rótulo oficial de intenção (<code>ex["metadata"]["intent"]</code>), abrangendo <strong>9 classes canônicas</strong> ordenadas alfabeticamente pelo <code>LabelEncoder</code>. O split <code>test</code> (<em>n</em> = 95) permaneceu rigorosamente isolado durante todo o desenvolvimento: o ajuste fino do BERTimbau, o treinamento dos baselines clássicos e a indexação da base de recuperação <em>few-shot</em> utilizaram exclusivamente o split <code>train</code> (755 amostras), garantindo ausência total de vazamento de dados (<em>data leakage</em>). A Tabela 2 apresenta a distribuição das classes no split de teste e suas definições operacionais.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><strong>Tabela 2 &mdash;</strong> Distribuição das 9 classes de intenção no conjunto de teste (<em>n</em> = 95) e definições operacionais utilizadas na taxonomia do estudo.</div>
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th style="width:17%;">Classe Canônica</th>
+          <th class="num" style="width:9%;">Amostras</th>
+          <th class="num" style="width:9%;">Proporção</th>
+          <th style="width:65%;">Definição Operacional (Prompt V2 / Taxonomia)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>cancelamento</code></td><td class="num">17</td><td class="num">17,9%</td><td>Solicitação explícita de cancelamento de pedido, assinatura, plano, contrato, reserva ou agendamento.</td></tr>
+        <tr><td><code>duvida_servico</code></td><td class="num">13</td><td class="num">13,7%</td><td>Consulta sobre funcionamento de um serviço, planos, prazos, regras, horários, cobertura ou agendamento.</td></tr>
+        <tr><td><code>saudacao</code></td><td class="num">12</td><td class="num">12,6%</td><td>Mensagem inicial voltada a cumprimento ou abertura de contato (ex.: "oi", "e aí", "bom dia").</td></tr>
+        <tr><td><code>duvida_produto</code></td><td class="num">11</td><td class="num">11,6%</td><td>Pergunta sobre preço, estoque, especificações, disponibilidade ou características de um produto específico.</td></tr>
+        <tr><td><code>reclamacao</code></td><td class="num">11</td><td class="num">11,6%</td><td>Relato de insatisfação, atraso, cobrança indevida, defeito ou atendimento ruim sem pedir suporte passo a passo.</td></tr>
+        <tr><td><code>suporte_tecnico</code></td><td class="num">10</td><td class="num">10,5%</td><td>Relato de erro/falha em sistema, app ou equipamento, ou pedido de ajuda prática para configurar/resolver erro.</td></tr>
+        <tr><td><code>compra</code></td><td class="num">8</td><td class="num">8,4%</td><td>Manifestação de intenção de adquirir, contratar, escolher plano/item para compra ou solicitar condições/pagamento.</td></tr>
+        <tr><td><code>outros</code></td><td class="num">7</td><td class="num">7,4%</td><td>Mensagens fora das demais 8 categorias (assuntos gerais, consultas abertas ou contexto ambíguo).</td></tr>
+        <tr><td><code>elogio</code></td><td class="num">6</td><td class="num">6,3%</td><td>Expressão de satisfação, agradecimento ou elogio ao atendimento, produto, entrega ou serviço prestado.</td></tr>
+        <tr class="highlight-row"><td><strong>Total (Split Teste)</strong></td><td class="num"><strong>95</strong></td><td class="num"><strong>100,0%</strong></td><td><strong>Desbalanceamento moderado (razão 2,83:1 entre a classe majoritária e a minoritária).</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>
+    <strong>Pré-processamento aplicado:</strong> De forma deliberada, não se aplicou correção ortográfica automática, remoção de <em>stopwords</em>, lematização nem eliminação de gírias ou pontuação, pois o objetivo da pesquisa é mensurar a robustez intrínseca de cada paradigma frente ao texto informal bruto exatamente como chega ao canal de atendimento. As transformações específicas por família foram:
+  </p>
+  <ul>
+    <li><strong>BERTimbau:</strong> codificação dos rótulos com <code>sklearn.preprocessing.LabelEncoder</code> ajustado no <code>train</code> e tokenização WordPiece sensível a maiúsculas/minúsculas (<em>cased</em>) via <code>AutoTokenizer</code> de <code>neuralmind/bert-base-portuguese-cased</code>, com truncamento e preenchimento (<em>padding</em>) para <code>max_length = 128</code> tokens.</li>
+    <li><strong>Baselines Clássicos e Recuperador Dinâmico:</strong> vetorização híbrida com <code>FeatureUnion</code> combinando TF-IDF de n-gramas de palavras <code>(1, 2)</code> e n-gramas de caracteres dentro de fronteiras de palavra (<code>analyzer="char_wb"</code>, intervalo <code>(3, 5)</code>), com ponderação logarítmica sublinear (<code>sublinear_tf=True</code>).</li>
+    <li><strong>SLM Local e APIs de LLMs:</strong> preservação integral da string original encapsulada em <em>prompt</em> estruturado em PT-BR (versão V2), acompanhado de validação estrita da saída JSON por esquemas <code>Pydantic</code> (<code>IntentPrediction</code> e <code>IntentPredictionCoT</code>) restritos ao tipo literal das 9 classes válidas.</li>
+  </ul>
+
+  <h3>3.2 Abordagem Proposta e Modelos Avaliados</h3>
+  <p>
+    A abordagem proposta consiste na adaptação supervisionada (<em>fine-tuning</em>) do codificador bidirecional pré-treinado <strong>BERTimbau Base</strong> (<code>neuralmind/bert-base-portuguese-cased</code>, 110M de parâmetros, 12 camadas Transformer, 768 dimensões ocultas; Devlin et al., 2019; Souza et al., 2020) acoplado a uma camada linear de classificação de sequências com 9 saídas (<code>AutoModelForSequenceClassification</code>). A escolha justifica-se por quatro fatores convergentes: (i) representação semântica nativa em português brasileiro pré-treinada em larga escala; (ii) inferência local rápida e determinística, compatível com restrições de tempo real em chats; (iii) custo marginal zero por mensagem após implantação em servidor próprio ou VPS; e (iv) conformidade nativa com a LGPD, pois dados pessoais de clientes não precisam trafegar para APIs externas.
+  </p>
+  <p>
+    Para situar o BERTimbau de maneira abrangente frente às alternativas contemporâneas de PLN generativo e modelos especializados de roteamento, expandiu-se a comparação para outros dois paradigmas além dos baselines clássicos:
+  </p>
+  <ul>
+    <li><strong>SLM Local Quantizado (<code>Qwen/Qwen2.5-7B-Instruct</code> em 4 bits):</strong> modelo generativo aberto de 7 bilhões de parâmetros (Qwen Team, 2024) executado localmente na GPU do ambiente experimental mediante quantização NF4 de 4 bits com dupla quantização e computação em <code>float16</code> via <code>bitsandbytes</code> (Dettmers et al., 2023). Representa o cenário de quem busca privacidade local com capacidade generativa sem <em>fine-tuning</em>.</li>
+    <li><strong>LLM Comercial via API (<code>gemini-3.1-flash-lite-preview</code>):</strong> modelo proprietário de baixo custo da família Google Gemini, acessado via SDK oficial <code>google-genai</code> com saída JSON estruturada nativa (<code>response_schema</code>), temperatura 0,0 e <code>thinking_budget = 0</code> (desativando raciocínio interno oculto para evitar latência excessiva e raciocínio duplicado).</li>
+    <li><strong>Modelo Especializado de Decisão via API (<code>perplexity/pplx-decider-v1.3:free</code>):</strong> modelo categórico acessado pelo endpoint <em>OpenRouter Decisions API</em> (<code>/api/alpha/decisions</code>, tipo <code>choice</code>), que recebe as 9 categorias como critérios estruturados e retorna diretamente a escolha categórica e probabilidades calibradas em um único token de saída, com custo zero no tier gratuito.</li>
+  </ul>
+  <p>
+    <strong>Estratégia de Prompting (V2 + CoT + Few-Shot Dinâmico):</strong> Todos os modelos baseados em <em>prompt</em> (Qwen2.5-7B, Gemini 3.1 Flash-Lite e Perplexity Decider) foram avaliados em dois regimes: <strong>Zero-Shot</strong> (apenas instrução de sistema V2 com descrições detalhadas das 9 classes e quatro regras explícitas de desempate cobrindo fronteiras críticas como <code>reclamacao</code> vs. <code>suporte_tecnico</code> e <code>compra</code> vs. <code>duvida_produto</code>/<code>duvida_servico</code>) e <strong>Few-Shot Dinâmico</strong>. Em vez de exemplos estáticos fixos, implementou-se a classe <code>DynamicFewShotRetriever</code> (<code>src/prompting.py</code>), que indexa exclusivamente as 755 amostras de treino via <code>FeatureUnion</code> TF-IDF (palavras 1&ndash;2 + caracteres 3&ndash;5) e recupera, por similaridade de cosseno, os <strong><em>k</em> = 9 vizinhos mais próximos</strong> para cada mensagem de teste. Para Qwen2.5-7B e Gemini 3.1 Flash-Lite, ativou-se também <em>Chain-of-Thought</em> estruturado (<code>use_cot = True</code>), exigindo uma justificativa concisa no campo JSON <code>"reasoning"</code> antes da emissão do rótulo <code>"intent"</code>.
+  </p>
+  <p>
+    <em>Nota de transparência metodológica:</em> Durante a fase de prototipação, cogitou-se incluir também <code>gemini-3.5-flash</code> e <code>openai/gpt-4o-mini</code> (via GitHub Models). Entretanto, o primeiro atingiu bloqueios recorrentes de cota diária (HTTP 429) e o serviço GitHub Models foi encerrado antes da execução limpa final. Optou-se por desabilitá-los explicitamente (<code>RUN_GEMINI_STRONG = False</code>, <code>RUN_OPENAI_COMPAT = False</code>) para assegurar que todos os <strong>9 modelos reportados</strong> tenham 100% de cobertura válida (95/95 amostras concluídas sem erros de API ou predições inválidas).
+  </p>
+
+  <h3>3.3 Baselines de Comparação</h3>
+  <p>
+    Para contextualizar os ganhos reais das arquiteturas neurais e dos LLMs, implementaram-se dois baselines clássicos locais simples, rápidos e reconhecidamente competitivos em classificação de textos curtos e ruidosos (<code>src/classical_eval.py</code>):
+  </p>
+  <ol>
+    <li><strong>TF-IDF + Regressão Logística (<code>LogisticRegression</code>):</strong> classificador linear probabilístico treinado sobre a união de características TF-IDF de palavras <code>(1, 2)</code> e subpalavras de caracteres <code>char_wb (3, 5)</code> com <code>min_df = 2</code> e <code>sublinear_tf = True</code>.</li>
+    <li><strong>TF-IDF + LinearSVC (<code>LinearSVC</code>):</strong> Máquina de Vetores de Suporte linear de margem máxima sobre exatamente a mesma representação TF-IDF híbrida.</li>
+  </ol>
+  <p>
+    A inclusão de n-gramas de caracteres (<code>char_wb</code> 3&ndash;5) nos baselines clássicos é tecnicamente motivada pela vulnerabilidade do tokenizador WordPiece a erros ortográficos apontada por Kumar et al. (2020): sequências de caracteres preservam radical e contexto morfológico mesmo diante de abreviações ou digitação incorreta. Adicionalmente, adotou-se como referência externa o benchmark publicado na documentação oficial do próprio dataset (Sakaguchi, 2025), que reporta F1-Score aproximado de <strong>0,72</strong> para classificação de intenção.
+  </p>
+
+  <h3>3.4 Métricas de Avaliação e Modelagem Econômica</h3>
+  <p>
+    A avaliação combina métricas de qualidade preditiva, concordância estatística, desempenho computacional e viabilidade financeira:
+  </p>
+  <ul>
+    <li><strong>Acurácia Global:</strong> fração de predições corretas sobre as 95 amostras de teste. Embora intuitiva, pode ser dominada por classes mais frequentes (ex.: <code>cancelamento</code>, 17,9%).</li>
+    <li><strong>Precisão Macro, Revocação Macro e F1-Macro:</strong> médias aritméticas não ponderadas entre as 9 classes. O <strong>F1-Macro</strong> é a métrica primária de qualidade do estudo, pois atribui peso igual às classes minoritárias (<code>elogio</code>, <em>n</em> = 6; <code>outros</code>, <em>n</em> = 7) e penaliza severamente modelos que colapsam categorias difíceis. Reporta-se também o <strong>F1-Ponderado (Weighted)</strong> para refletir o impacto proporcional ao suporte.</li>
+    <li><strong>Kappa de Cohen (&kappa;):</strong> mede a concordância além do esperado ao acaso (Cohen, 1960), calculado tanto entre cada modelo e o gabarito (<em>ground truth</em>) quanto <strong>par a par entre todos os modelos</strong>, permitindo diagnosticar se os erros são aleatórios ou sistemáticos entre paradigmas.</li>
+    <li><strong>Matrizes de Confusão:</strong> contagens absolutas e proporções normalizadas por linha, essenciais para localizar pares de classes frequentemente confundidos.</li>
+    <li><strong>Latência Operacional (Média, P50 e P95 em ms):</strong> cronometrada individualmente mensagem a mensagem com <code>time.perf_counter()</code> após execuções de aquecimento (<em>warm-up</em>: 3 para BERTimbau, 5 para clássicos, 1 para SLM), com sincronização explícita da GPU via <code>torch.cuda.synchronize()</code> antes e após cada inferência.</li>
+    <li><strong>Projeção de Custo Mensal e Ponto de Equilíbrio (<em>Break-Even</em>):</strong> a partir do consumo empírico médio de tokens de entrada (<span class="tbar"><em>t</em></span><sub>in</sub>) e saída (<span class="tbar"><em>t</em></span><sub>out</sub>) medidos no conjunto de teste e das tarifas por milhão de tokens (<em>p</em><sub>in</sub>, <em>p</em><sub>out</sub>), calcula-se o custo unitário por mensagem <em>c</em><sub>msg</sub>, o custo mensal para volumes <em>V</em> &isin; {1 mil, 10 mil, 50 mil, 100 mil, 500 mil, 1 milhão} e o volume de equilíbrio <em>V</em>* frente a custos fixos mensais de hospedagem local <em>C</em><sub>fixo</sub> &isin; {US$ 0 (infraestrutura existente), US$ 10 (VPS CPU básica), US$ 40 (instância dedicada)}:</li>
+  </ul>
+
+  <div class="formula-block">
+    <em>c</em><sub>msg</sub> = (<span class="tbar"><em>t</em></span><sub>in</sub> &middot; <em>p</em><sub>in</sub> + <span class="tbar"><em>t</em></span><sub>out</sub> &middot; <em>p</em><sub>out</sub>) / 10<sup>6</sup> &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+    <em>C</em><sub>API</sub>(<em>V</em>) = <em>V</em> &middot; <em>c</em><sub>msg</sub> &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+    <em>V</em>* = <em>C</em><sub>fixo</sub> / <em>c</em><sub>msg</sub>
+  </div>
+
+  <h3>3.5 Detalhes de Implementação e Reprodutibilidade</h3>
+  <p>
+    Os experimentos de treinamento (<code>Bertimbau_costumer_service.ipynb</code>) e a avaliação comparativa limpa final (<code>Comparacao_BERTimbau_vs_LLM.ipynb</code>) foram executados no <strong>Google Colab</strong> com GPU <strong>NVIDIA Tesla T4 (14,6 GB VRAM)</strong> e Python 3.13, sincronizados diretamente com o repositório GitHub público do projeto e com persistência de pesos, caches incrementais JSONL e artefatos no Google Drive. A integridade dos módulos em <code>src/</code> (carregamento de dados, métricas, projeção de custos, recuperador dinâmico e clientes de inferência) é verificada por testes unitários automatizados via <code>pytest</code> em <code>tests/test_pipeline.py</code>. A Tabela 3 consolida as bibliotecas e todos os hiperparâmetros relevantes para reprodução exata.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><strong>Tabela 3 &mdash;</strong> Bibliotecas, hiperparâmetros e configurações experimentais para reprodutibilidade completa.</div>
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th style="width:22%;">Componente / Modelo</th>
+          <th style="width:23%;">Biblioteca / Endpoint</th>
+          <th style="width:55%;">Hiperparâmetros e Detalhes de Execução</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Ambiente &amp; Semente</strong></td>
+          <td>Google Colab (Tesla T4 14,6 GB), Python 3.13</td>
+          <td><code>SEED = 42</code>; pacotes: <code>torch</code>, <code>transformers</code>, <code>datasets</code>, <code>scikit-learn</code>, <code>accelerate</code>, <code>bitsandbytes</code>, <code>google-genai</code>, <code>pydantic</code>, <code>pandas</code>, <code>numpy</code>.</td>
+        </tr>
+        <tr>
+          <td><strong>BERTimbau Fine-Tuned</strong></td>
+          <td><code>transformers</code> (<code>Trainer</code>) + <code>torch</code></td>
+          <td>Base: <code>neuralmind/bert-base-portuguese-cased</code>; 3 épocas (285 passos); <code>batch_size = 8</code> (treino/val); otimizador AdamW padrão (<code>lr = 5e-5</code>); <code>max_length = 128</code>; tempo de treino: 18,73 s; perda final de treino: 0,8082; 3 <em>warm-up runs</em> na inferência GPU.</td>
+        </tr>
+        <tr>
+          <td><strong>TF-IDF + LogReg / LinearSVC</strong></td>
+          <td><code>scikit-learn</code> (<code>Pipeline</code>, <code>FeatureUnion</code>)</td>
+          <td>Word TF-IDF <code>ngram_range=(1,2)</code> + Char TF-IDF <code>analyzer="char_wb"</code>, <code>ngram_range=(3,5)</code>, <code>min_df=2</code>, <code>sublinear_tf=True</code>. LogReg: <code>max_iter=1000</code> (treino: 2,63 s). LinearSVC: padrão (treino: 0,28 s). <code>random_state=42</code>; 5 <em>warm-up runs</em>.</td>
+        </tr>
+        <tr>
+          <td><strong>Qwen2.5-7B-Instruct 4-bit</strong></td>
+          <td><code>transformers</code> + <code>bitsandbytes</code></td>
+          <td>Quantização NF4 4-bit (<code>bnb_4bit_use_double_quant=True</code>, <code>compute_dtype=float16</code>); decodificação determinística (<code>do_sample=False</code>); <code>max_new_tokens=192</code>; Prompt V2 + CoT JSON (Pydantic); Few-Shot dinâmico TF-IDF (<em>k</em> = 9); 1 <em>warm-up run</em>.</td>
+        </tr>
+        <tr>
+          <td><strong>Gemini 3.1 Flash-Lite</strong></td>
+          <td>SDK <code>google-genai</code></td>
+          <td>Modelo: <code>gemini-3.1-flash-lite-preview</code>; <code>temperature=0.0</code>; <code>thinking_budget=0</code>; <code>response_mime_type="application/json"</code> + <code>response_schema=IntentPredictionCoT</code>; Prompt V2 + CoT; Few-Shot dinâmico (<em>k</em> = 9); timeout 60 s; delay 1,0 s; tarifas: US$ 0,10/1M in e US$ 0,40/1M out.</td>
+        </tr>
+        <tr>
+          <td><strong>Perplexity Decider v1.3</strong></td>
+          <td>OpenRouter Decisions API (<code>/api/alpha/decisions</code>)</td>
+          <td>Modelo: <code>perplexity/pplx-decider-v1.3:free</code>; questão <code>type="choice"</code> com critérios V2 + regras de desempate; Few-Shot dinâmico (<em>k</em> = 9); timeout 60 s; delay 1,0 s; tarifa tier gratuito: US$ 0,00/1M tokens.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== 4. RESULTADOS E DISCUSSÃO ==================== -->
+  <h2>4. Resultados e Discussão</h2>
+
+  <h3>4.1 Resultados Quantitativos Consolidados</h3>
+  <p>
+    Antes da avaliação no conjunto de teste isolado, o ajuste fino do BERTimbau sobre o split de treino (<em>n</em> = 755) atingiu no conjunto de validação (<em>n</em> = 94) <strong>87,23% de acurácia</strong>, <strong>0,86 de F1-Macro</strong> e <strong>0,87 de F1-Ponderado</strong>, superando confortavelmente o benchmark de referência do dataset (~0,72 F1; Sakaguchi, 2025). Na avaliação final sobre o split <code>test</code> intocado (<em>n</em> = 95), todas as nove configurações concluíram 100% das inferências com <strong>zero predições inválidas</strong>. A Tabela 4 consolida todas as métricas definidas na metodologia.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><strong>Tabela 4 &mdash;</strong> Comparação consolidada de desempenho preditivo, concordância, latência e consumo de tokens no split de teste (<em>n</em> = 95). Valores em negrito destacam os melhores resultados em cada métrica.</div>
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th style="width:27%;">Modelo / Configuração</th>
+          <th class="num">Acurácia</th>
+          <th class="num">Prec. (M)</th>
+          <th class="num">Revoc. (M)</th>
+          <th class="num">F1 (Macro)</th>
+          <th class="num">F1 (Pond.)</th>
+          <th class="num">Kappa (&kappa;)</th>
+          <th class="num">Lat. Méd. (ms)</th>
+          <th class="num">Lat. P95 (ms)</th>
+          <th class="num">Tok. In</th>
+          <th class="num">Tok. Out</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight-row">
+          <td><strong>BERTimbau (Fine-Tuned, Proposto)</strong></td>
+          <td class="num">0,8421</td>
+          <td class="num">0,8253</td>
+          <td class="num best">0,8264</td>
+          <td class="num best">0,8184</td>
+          <td class="num">0,8390</td>
+          <td class="num">0,8205</td>
+          <td class="num">10,22</td>
+          <td class="num">13,42</td>
+          <td class="num">&mdash;</td>
+          <td class="num">&mdash;</td>
+        </tr>
+        <tr>
+          <td>TF-IDF + LinearSVC (Baseline)</td>
+          <td class="num best">0,8526</td>
+          <td class="num best">0,8291</td>
+          <td class="num">0,8234</td>
+          <td class="num">0,8170</td>
+          <td class="num best">0,8474</td>
+          <td class="num best">0,8323</td>
+          <td class="num best">2,34</td>
+          <td class="num best">3,10</td>
+          <td class="num">&mdash;</td>
+          <td class="num">&mdash;</td>
+        </tr>
+        <tr>
+          <td>TF-IDF + LogReg (Baseline)</td>
+          <td class="num best">0,8526</td>
+          <td class="num">0,8058</td>
+          <td class="num">0,8149</td>
+          <td class="num">0,7950</td>
+          <td class="num">0,8388</td>
+          <td class="num best">0,8323</td>
+          <td class="num">3,17</td>
+          <td class="num">7,37</td>
+          <td class="num">&mdash;</td>
+          <td class="num">&mdash;</td>
+        </tr>
+        <tr>
+          <td>Perplexity Decider v1.3 &mdash; Few-Shot (din.)</td>
+          <td class="num">0,8000</td>
+          <td class="num">0,8134</td>
+          <td class="num">0,7617</td>
+          <td class="num">0,7669</td>
+          <td class="num">0,7989</td>
+          <td class="num">0,7721</td>
+          <td class="num">340,94</td>
+          <td class="num">426,63</td>
+          <td class="num">1.020,3</td>
+          <td class="num">1,0</td>
+        </tr>
+        <tr>
+          <td>Gemini 3.1 Flash-Lite &mdash; Few-Shot (din.)+CoT</td>
+          <td class="num">0,8000</td>
+          <td class="num best">0,8291</td>
+          <td class="num">0,7561</td>
+          <td class="num">0,7693</td>
+          <td class="num">0,7979</td>
+          <td class="num">0,7715</td>
+          <td class="num">1.734,52</td>
+          <td class="num">5.307,24</td>
+          <td class="num">1.115,9</td>
+          <td class="num">59,3</td>
+        </tr>
+        <tr>
+          <td>Qwen2.5-7B-Instruct 4-bit &mdash; Few-Shot (din.)</td>
+          <td class="num">0,8000</td>
+          <td class="num">0,7842</td>
+          <td class="num">0,7426</td>
+          <td class="num">0,7426</td>
+          <td class="num">0,7874</td>
+          <td class="num">0,7713</td>
+          <td class="num">4.573,60</td>
+          <td class="num">5.745,04</td>
+          <td class="num">1.265,6</td>
+          <td class="num">40,4</td>
+        </tr>
+        <tr>
+          <td>Perplexity Decider v1.3 &mdash; Zero-Shot</td>
+          <td class="num">0,5789</td>
+          <td class="num">0,5413</td>
+          <td class="num">0,5128</td>
+          <td class="num">0,4989</td>
+          <td class="num">0,5550</td>
+          <td class="num">0,5180</td>
+          <td class="num">314,82</td>
+          <td class="num">355,55</td>
+          <td class="num">714,1</td>
+          <td class="num">1,0</td>
+        </tr>
+        <tr>
+          <td>Gemini 3.1 Flash-Lite &mdash; Zero-Shot+CoT</td>
+          <td class="num">0,5684</td>
+          <td class="num">0,5052</td>
+          <td class="num">0,4979</td>
+          <td class="num">0,4649</td>
+          <td class="num">0,5258</td>
+          <td class="num">0,5043</td>
+          <td class="num">4.822,60</td>
+          <td class="num">7.295,99</td>
+          <td class="num">801,2</td>
+          <td class="num">61,7</td>
+        </tr>
+        <tr>
+          <td>Qwen2.5-7B-Instruct 4-bit &mdash; Zero-Shot</td>
+          <td class="num">0,5474</td>
+          <td class="num">0,5734</td>
+          <td class="num">0,4802</td>
+          <td class="num">0,4632</td>
+          <td class="num">0,5219</td>
+          <td class="num">0,4811</td>
+          <td class="num">4.054,53</td>
+          <td class="num">5.162,82</td>
+          <td class="num">929,2</td>
+          <td class="num">43,4</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-note">
+      <em>Nota:</em> Prec. (M) = Precisão Macro; Revoc. (M) = Revocação Macro; Lat. Méd. / P95 = latência média e percentil 95 por mensagem (BERTimbau e Qwen2.5-7B em GPU Tesla T4; TF-IDF em CPU; Gemini e Perplexity incluindo tempo de rede HTTP). Tok. In / Out = média de tokens de entrada e saída por mensagem (não aplicável a classificadores locais não generativos). Referência externa do dataset: F1-Score &approx; 0,72 (Sakaguchi, 2025).
+    </div>
+  </div>
+
+  <figure>
+    <img src="figuras/metrics_comparison.svg" alt="Desempenho Global no Split de Teste (n=95)" style="width:94%;" />
+    <figcaption><strong>Figura 1 &mdash;</strong> Comparação global de Acurácia, F1-Macro, F1-Ponderado e Kappa de Cohen entre os nove modelos avaliados no split de teste (<em>n</em> = 95), evidenciando três patamares bem definidos: supervisionados locais (&kappa; &ge; 0,82), modelos com Few-Shot dinâmico (&kappa; &approx; 0,77) e modelos Zero-Shot (&kappa; &approx; 0,48&ndash;0,52).</figcaption>
+  </figure>
+
+  <h3>4.2 Análise dos Resultados em Relação à Pergunta de Pesquisa</h3>
+
+  <h4>Desempenho Preditivo: Três Patamares Distintos</h4>
+  <p>
+    Os números da Tabela 4 e da Figura 1 revelam uma estratificação nítida em <strong>três patamares</strong> que responde diretamente à primeira dimensão da pergunta de pesquisa:
+  </p>
+  <ol>
+    <li><strong>Patamar Superior &mdash; Modelos Supervisionados Locais (84,2%&ndash;85,3% de acurácia; &kappa; = 0,82&ndash;0,83):</strong> Tanto o <strong>BERTimbau</strong> quanto os dois baselines clássicos <strong>TF-IDF (word + char_wb)</strong> superaram todos os modelos generativos e de decisão em todas as métricas globais. Notavelmente, o <strong>BERTimbau alcançou o maior F1-Macro (0,8184)</strong> e a maior Revocação Macro (0,8264) de todo o experimento, enquanto <strong>TF-IDF + LinearSVC</strong> obteve acurácia marginalmente superior (85,26% vs. 84,21%, diferença equivalente a <strong>apenas uma amostra</strong> em 95: 14 erros contra 15) e F1-Macro virtualmente empatado (0,8170). O diferencial do BERTimbau aparece no heatmap por classe (Figura 2): na categoria mais heterogênea e minoritária, <code>outros</code> (<em>n</em> = 7), o BERTimbau atingiu <strong>F1 = 0,67</strong> (4/7 acertos, precisão 0,80), quase o dobro do LinearSVC (0,36) e o triplo da Regressão Logística (0,22), confirmando que representações semânticas densas capturam melhor classes sem vocabulário fixo.</li>
+    <li><strong>Patamar Intermediário &mdash; LLMs/SLM com Few-Shot Dinâmico (80,0% de acurácia; &kappa; &approx; 0,77):</strong> A recuperação dinâmica dos 9 exemplos de treino mais próximos via TF-IDF promoveu um salto uniforme e expressivo em todas as três famílias não ajustadas: <strong>+25,26 p.p.</strong> no Qwen2.5-7B (54,74% &rarr; 80,00%), <strong>+23,16 p.p.</strong> no Gemini 3.1 Flash-Lite (56,84% &rarr; 80,00%) e <strong>+22,11 p.p.</strong> no Perplexity Decider v1.3 (57,89% &rarr; 80,00%), com ganhos de +0,268 a +0,304 em F1-Macro. Ainda assim, mesmo calibrados com exemplos do domínio e raciocínio CoT, nenhum deles superou o BERTimbau ou o LinearSVC em acurácia, F1-Macro ou Kappa.</li>
+    <li><strong>Patamar Inferior &mdash; Modelos Zero-Shot (54,7%&ndash;57,9% de acurácia; &kappa; = 0,48&ndash;0,52):</strong> Apesar de receberem definições detalhadas das 9 classes e quatro regras explícitas de desempate (Prompt V2), os três modelos em <em>Zero-Shot</em> ficaram ~26 a 30 pontos percentuais abaixo dos supervisionados &mdash; padrão altamente consistente com os achados de Angelo et al. (2024) no setor bancário. Como mostra a Figura 2, o colapso concentrou-se nas classes <code>compra</code> (F1 = <strong>0,00</strong> no Gemini ZS e Perplexity ZS; 0,22 no Qwen ZS), <code>outros</code> (F1 = 0,00&ndash;0,18) e <code>reclamacao</code> (F1 = 0,18&ndash;0,30). Por outro lado, <code>cancelamento</code> alcançou <strong>F1 = 1,00</strong> em todos os nove modelos, indicando alta saliência lexical e baixa ambiguidade semântica.</li>
+  </ol>
+
+  <figure>
+    <img src="figuras/f1_per_class_heatmap.png" alt="Heatmap de F1-Score por Classe de Intenção" style="width:93%;" />
+    <figcaption><strong>Figura 2 &mdash;</strong> Distribuição do F1-Score por classe de intenção nos nove modelos (ordenados por Kappa de Cohen). Observa-se o colapso Zero-Shot em <code>compra</code>, <code>outros</code> e <code>reclamacao</code>, a recuperação abrupta via Few-Shot dinâmico e a liderança do BERTimbau na classe heterogênea <code>outros</code> (F1 = 0,67).</figcaption>
+  </figure>
+
+  <p>
+    Um achado estrutural particularmente revelador emerge das matrizes de confusão (Figura 3) e da matriz de concordância par a par (Figura 4). Na Figura 4, os três modelos <em>Zero-Shot</em> exibem <strong>altíssima concordância entre si</strong> (&kappa; = <strong>0,88</strong> entre Gemini ZS e Perplexity ZS; &kappa; = <strong>0,84</strong> entre Gemini ZS e Qwen ZS; &kappa; = <strong>0,77</strong> entre Qwen ZS e Perplexity ZS), muito superior à concordância que cada um obtém frente ao gabarito (&kappa; = 0,48&ndash;0,52). Isso demonstra que as falhas <em>Zero-Shot</em> não decorrem de incapacidade de compreensão linguística aleatória, mas de um <strong>desalinhamento sistemático entre a interpretação semântica estrita das definições de classe e as convenções (por vezes ruidosas) embutidas na anotação do dataset</strong> &mdash; fenômeno investigado em profundidade na Seção 4.3.
+  </p>
+
+  <figure>
+    <div class="fig-two-col">
+      <div class="subfig">
+        <img src="figuras/cm_bertimbau.png" alt="Matriz de Confusão BERTimbau" />
+        <div class="subfig-label">(a) BERTimbau Fine-Tuned (Acc = 0,8421; F1-M = 0,8184)</div>
+      </div>
+      <div class="subfig">
+        <img src="figuras/cm_gemini_lite_few_shot.png" alt="Matriz de Confusão Gemini 3.1 Flash-Lite Few-Shot" />
+        <div class="subfig-label">(b) Gemini 3.1 Flash-Lite FS-din.+CoT (Acc = 0,8000; F1-M = 0,7693)</div>
+      </div>
+    </div>
+    <figcaption><strong>Figura 3 &mdash;</strong> Matrizes de confusão normalizadas por linha (com contagens absolutas) comparando a abordagem proposta (a) e o melhor LLM comercial via API (b). O BERTimbau alcança 100% de revocação em <code>cancelamento</code>, <code>compra</code> e <code>saudacao</code>, concentrando seus erros nas fronteiras <code>duvida_produto</code>/<code>duvida_servico</code> e <code>reclamacao</code>/<code>suporte_tecnico</code>; o Gemini FS apresenta 100% em <code>cancelamento</code> e <code>suporte_tecnico</code>, mas diverge em metade dos casos rotulados como <code>elogio</code> (3/6).</figcaption>
+  </figure>
+
+  <figure>
+    <img src="figuras/cohen_kappa_pairwise.png" alt="Matriz de Concordância Kappa de Cohen Par a Par" style="width:76%;" />
+    <figcaption><strong>Figura 4 &mdash;</strong> Matriz simétrica de concordância (Kappa de Cohen par a par) entre o gabarito e todos os nove modelos. Destacam-se dois blocos de forte consenso interno: os supervisionados locais (&kappa; = 0,82&ndash;0,94) e os modelos Zero-Shot entre si (&kappa; = 0,77&ndash;0,88), evidenciando divergência sistemática de taxonomia.</figcaption>
+  </figure>
+
+  <h4>Latência Operacional e Eficiência Econômica em Escala</h4>
+  <p>
+    Na dimensão operacional, a disparidade entre paradigmas abrange <strong>três ordens de grandeza</strong>. O baseline <strong>TF-IDF + LinearSVC</strong> classifica uma mensagem em <strong>2,34 ms</strong> (P95: 3,10 ms) em CPU, e o <strong>BERTimbau</strong> opera em <strong>10,22 ms</strong> (P95: 13,42 ms) em GPU Tesla T4. Em contraste, o <strong>Perplexity Decider v1.3 (FS)</strong> demanda 340,94 ms (33&times; mais lento que o BERTimbau), o <strong>Gemini 3.1 Flash-Lite (FS+CoT)</strong> demanda 1.734,52 ms (P95: 5.307,24 ms; 170&times; mais lento) e o SLM local <strong>Qwen2.5-7B 4-bit (FS)</strong> atinge 4.573,60 ms por mensagem (448&times; mais lento que o BERTimbau e 1.955&times; mais lento que o LinearSVC), inviabilizando concorrência elevada em hardware modesto sem paralelismo de GPU.
+  </p>
+  <p>
+    Na dimensão econômica, o Gemini 3.1 Flash-Lite consumiu em média <strong>801,2 tokens de entrada e 61,7 de saída</strong> em Zero-Shot+CoT (US$ 0,0001048/mensagem) e <strong>1.115,9 tokens de entrada e 59,3 de saída</strong> em Few-Shot dinâmico+CoT (US$ 0,0001353/mensagem). A Tabela 5 e a Figura 5 apresentam a projeção mensal para volumes entre 1.000 e 1.000.000 de mensagens/mês frente aos três cenários de hospedagem local.
+  </p>
+
+  <div class="table-wrap">
+    <div class="table-caption"><strong>Tabela 5 &mdash;</strong> Projeção de custo mensal (US$) do Gemini 3.1 Flash-Lite (Zero-Shot e Few-Shot dinâmico com CoT) versus hospedagem local do BERTimbau/TF-IDF e pontos de equilíbrio (<em>break-even</em>).</div>
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th style="width:16%;">Volume Mensal</th>
+          <th class="num">Gemini Lite ZS (US$)</th>
+          <th class="num">Gemini Lite FS (US$)</th>
+          <th class="num">Local Existente (US$ 0)</th>
+          <th class="num">VPS CPU (US$ 10)</th>
+          <th class="num">Econ. Local vs. FS (VPS)</th>
+          <th class="num">Dedicada (US$ 40)</th>
+          <th class="num">Econ. Local vs. FS (Ded.)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="nowrap">1.000 msgs</td><td class="num">0,10</td><td class="num">0,14</td><td class="num">0,00</td><td class="num">10,00</td><td class="num">&minus;7.291,1%</td><td class="num">40,00</td><td class="num">&minus;29.464,4%</td></tr>
+        <tr><td class="nowrap">10.000 msgs</td><td class="num">1,05</td><td class="num">1,35</td><td class="num">0,00</td><td class="num">10,00</td><td class="num">&minus;639,1%</td><td class="num">40,00</td><td class="num">&minus;2.856,4%</td></tr>
+        <tr><td class="nowrap">50.000 msgs</td><td class="num">5,24</td><td class="num">6,76</td><td class="num">0,00</td><td class="num">10,00</td><td class="num">&minus;47,8%</td><td class="num">40,00</td><td class="num">&minus;491,3%</td></tr>
+        <tr class="highlight-row"><td class="nowrap">100.000 msgs</td><td class="num">10,48</td><td class="num">13,53</td><td class="num">0,00</td><td class="num">10,00</td><td class="num best">+26,1%</td><td class="num">40,00</td><td class="num">&minus;195,6%</td></tr>
+        <tr><td class="nowrap">500.000 msgs</td><td class="num">52,40</td><td class="num">67,65</td><td class="num">0,00</td><td class="num">10,00</td><td class="num best">+85,2%</td><td class="num">40,00</td><td class="num best">+40,9%</td></tr>
+        <tr><td class="nowrap">1.000.000 msgs</td><td class="num">104,80</td><td class="num">135,30</td><td class="num">0,00</td><td class="num">10,00</td><td class="num best">+92,6%</td><td class="num">40,00</td><td class="num best">+70,4%</td></tr>
+        <tr class="highlight-row">
+          <td class="nowrap"><strong>Break-even (<em>V</em>*)</strong></td>
+          <td class="num" colspan="2"><strong>ZS: 95.423 (VPS) / 381.691 (Ded.)</strong></td>
+          <td class="num"><strong>0 msgs</strong></td>
+          <td class="num" colspan="2"><strong>FS: 73.911 msgs/mês</strong></td>
+          <td class="num" colspan="2"><strong>FS: 295.644 msgs/mês</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-note">
+      <em>Nota:</em> Tarifas de referência do Gemini 3.1 Flash-Lite: US$ 0,10/1M tokens de entrada e US$ 0,40/1M de saída. Valores negativos na coluna de economia indicam volumes abaixo do ponto de equilíbrio nos quais a API paga por uso custa menos que o aluguel fixo de um servidor dedicado exclusivamente ao modelo. O <code>pplx-decider-v1.3:free</code> possui tarifa nominal US$ 0,00/1M tokens (tier gratuito experimental, sem SLA comercial).
+    </div>
+  </div>
+
+  <figure>
+    <img src="figuras/cost_projection.png" alt="Projeção de Custo Mensal em Escala Logarítmica" style="width:88%;" />
+    <figcaption><strong>Figura 5 &mdash;</strong> Projeção de custo mensal em escala log-log comparando Gemini 3.1 Flash-Lite (Zero-Shot+CoT e Few-Shot dinâmico+CoT) contra custos fixos de hospedagem local (VPS CPU de US$ 10/mês e instância dedicada de US$ 40/mês). Os cruzamentos marcam os pontos de equilíbrio (<em>break-even</em>) de 73,9 mil e 295,6 mil mensagens/mês para o modo Few-Shot.</figcaption>
+  </figure>
+
+  <p>
+    A projeção revela uma nuance crucial para pequenos negócios que matiza a hipótese inicial do projeto: devido à queda expressiva nos preços de APIs <em>flash-lite</em>, um microempreendedor que processa entre 1.000 e 50.000 mensagens por mês gastaria apenas <strong>US$ 0,14 a US$ 6,76/mês</strong> no Gemini 3.1 Flash-Lite Few-Shot &mdash; abaixo do custo fixo de contratar uma VPS exclusiva de US$ 10/mês. Todavia, esse cenário se inverte completamente em duas situações práticas muito comuns: (i) quando o classificador local (TF-IDF ou BERTimbau) é co-hospedado no <strong>servidor já existente do sistema de atendimento/CRM</strong> (custo marginal nulo, economia de 100% desde a primeira mensagem); ou (ii) em operações em crescimento ou plataformas multi-inquilino (SaaS atendendo dezenas de pequenos negócios) que ultrapassem <strong>73.911 mensagens/mês</strong>, onde a VPS de US$ 10/mês passa a gerar economia de 26,1% (100k msgs) até <strong>92,6%</strong> (1M msgs). Além do custo direto, modelos locais superam os LLMs em acurácia (+4,2 a +5,3 p.p.), oferecem latência 170&times;&ndash;740&times; menor, garantem soberania de dados (LGPD) e eliminam riscos de <em>rate limit</em> ou descontinuação de provedores externos (como ocorreu no próprio experimento com <code>gemini-3.5-flash</code> e GitHub Models).
+  </p>
+
+  <h3>4.3 Análise de Erros</h3>
+  <p>
+    Das 95 amostras do conjunto de teste, 50 apresentaram divergência em ao menos um dos nove modelos (15 erros no BERTimbau, 14 no TF-IDF+LinearSVC, 19 nos modelos Few-Shot dinâmico e 40&ndash;43 nos modelos Zero-Shot). A inspeção manual dessas falhas, cruzando os textos originais, as probabilidades de confiança do BERTimbau e as justificativas CoT do Gemini 3.1 Flash-Lite, permitiu agrupar os erros em <strong>quatro causas raiz distintas</strong>, exemplificadas concretamente na Tabela 6.
+  </p>
+
+  <div class="table-wrap allow-break">
+    <div class="table-caption"><strong>Tabela 6 &mdash;</strong> Exemplos concretos de erro e discordância no split de teste (<em>n</em> = 95), organizados por categoria causal, com confiança do BERTimbau e comportamento comparado dos modelos.</div>
+    <table class="compact-table">
+      <thead>
+        <tr>
+          <th style="width:6%;">Idx</th>
+          <th style="width:36%;">Mensagem Real do Conjunto de Teste (Texto Bruto)</th>
+          <th style="width:11%;">Rótulo Real</th>
+          <th style="width:15%;">BERTimbau (Conf.) / LinearSVC</th>
+          <th style="width:14%;">Gemini FS / LLMs ZS</th>
+          <th style="width:18%;">Categoria Causal</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>61</strong></td>
+          <td><em>"Oi, tudo bem? Quero fazer uma reclamacao sobre o atendimento que eu tive na semana passada, td ocorreu bem, mas demorou muito para ser atendido"</em></td>
+          <td><code>reclamacao</code></td>
+          <td>BERT: <code>elogio</code> (0,873)<br/>SVC: <code>outros</code></td>
+          <td>Gem FS: <code>reclamacao</code><br/>Todos ZS: <code>reclamacao</code></td>
+          <td><span class="tag tag-cat">Viés lexical / adversativa</span><br/>Expressão <em>"td ocorreu bem"</em> enganou BERTimbau/LogReg.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>20</strong></td>
+          <td><em>"Oi, tudo bem? Eu estava navegando pelo site e achei super show! Vc tem alguma promoção legal nos proximos dias?"</em></td>
+          <td><code>outros</code></td>
+          <td>BERT: <code>elogio</code> (0,643)<br/>SVC: <code>compra</code></td>
+          <td>Gem FS: <code>outros</code><br/>Pplx FS: <code>outros</code></td>
+          <td><span class="tag tag-cat">Intenção composta</span><br/>Elogio inicial (<em>"super show"</em>) ofuscou pergunta sobre promoções.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>27</strong></td>
+          <td><em>"oi, vc pode me ajudar com o curso de ingles que eu comprei? td parece muito confuso"</em></td>
+          <td><code>duvida_servico</code></td>
+          <td>BERT: <code>duvida_produto</code> (0,879)<br/>SVC: <code>duvida_produto</code></td>
+          <td>Gem FS, Qwen FS, Pplx FS: <code>duvida_produto</code></td>
+          <td><span class="tag tag-cat">Fronteira ontológica</span><br/>Consenso unânime tratando curso online como produto digital.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>74</strong></td>
+          <td><em>"Oi, vc pode me ajudar com uma duvida sobre o cartao de credito da sua empresa?"</em></td>
+          <td><code>duvida_produto</code></td>
+          <td>BERT: <code>duvida_servico</code> (0,440)<br/>SVC: <code>duvida_produto</code></td>
+          <td>Gem FS: <code>duvida_servico</code><br/>Todos ZS: <code>duvida_servico</code></td>
+          <td><span class="tag tag-cat">Fronteira ontológica</span><br/>Cartão de crédito alterna entre produto financeiro e serviço.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>4</strong></td>
+          <td><em>"Oi, vc pode me ajudar? Estou tendo problema com a internet, td parou de funcionar de repente"</em></td>
+          <td><code>suporte_tecnico</code></td>
+          <td>BERT: <code>reclamacao</code> (0,499)<br/>SVC: <code>suporte_tecnico</code></td>
+          <td>Gem FS: <code>suporte_tecnico</code><br/>Qwen FS: <code>suporte_tecnico</code></td>
+          <td><span class="tag tag-cat">Fronteira recl./suporte</span><br/>Baixa confiança do BERTimbau (0,499) sem pedido explícito de reparo.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>89</strong></td>
+          <td><em>"Olá, estou tendo um problema com o meu cartão, vc pode me ajudar?"</em></td>
+          <td><code>reclamacao</code></td>
+          <td>BERT: <code>suporte_tecnico</code> (0,803)<br/>SVC: <code>reclamacao</code></td>
+          <td>Gem FS: <code>suporte_tecnico</code><br/>Todos ZS: <code>suporte_tecnico</code></td>
+          <td><span class="tag tag-cat">Subespecificação</span><br/>Mensagem vaga ("problema") sem indicar defeito técnico ou cobrança.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>2</strong></td>
+          <td><em>"Oi, vc pode me ajudar a escolher um plano de internet banda larga?"</em></td>
+          <td><code>compra</code></td>
+          <td>BERT: <code>compra</code> (0,941)<br/>SVC: <code>compra</code></td>
+          <td>Todos ZS: <code>duvida_servico</code><br/>Todos FS: <code>compra</code></td>
+          <td><span class="tag tag-cat">Desalinhamento ZS</span><br/>ZS seguiu definição estrita; FS alinhou com o padrão do dataset.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>26</strong></td>
+          <td><em>"Eae, galera! Estou td frustrado com o app vc, ta bugando demais!"</em></td>
+          <td><code>elogio</code> (!)</td>
+          <td>BERT: <code>suporte_tecnico</code> (0,409)<br/>SVC: <code>elogio</code></td>
+          <td>Gem FS/Pplx FS: <code>suporte_tecnico</code><br/>Qwen ZS/Pplx ZS: <code>reclamacao</code></td>
+          <td><span class="tag tag-err">Ruído de anotação</span><br/>Queixa explícita rotulada erroneamente como <code>elogio</code> no dataset.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>67</strong></td>
+          <td><em>"Oi, eu fiz um pedido no app de vc e td deu errado, pedi um lanche sem cebola e veio com cebola, td bagunçado, show de horror!"</em></td>
+          <td><code>elogio</code> (!)</td>
+          <td>BERT: <code>elogio</code> (0,494)<br/>SVC: <code>reclamacao</code></td>
+          <td>Todos ZS e FS: <code>reclamacao</code></td>
+          <td><span class="tag tag-err">Ruído + Shortcut</span><br/>Rótulo sintético incorreto; BERTimbau ativou viés da gíria <em>"show"</em>.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>72</strong></td>
+          <td><em>"Olha, eu estou muito insatisfeito com o atendimento que eu recebi na ultima consulta, td foi muito demorado e o medico nem se apresentou direito, vc pode me ajudar a resolver isso?"</em></td>
+          <td><code>elogio</code> (!)</td>
+          <td>BERT: <code>elogio</code> (0,919)<br/>SVC: <code>elogio</code></td>
+          <td>Todos os 6 LLMs (ZS e FS): <code>reclamacao</code></td>
+          <td><span class="tag tag-err">Ruído + Shortcut</span><br/>Reclamação inequívoca rotulada como <code>elogio</code>; supervisionados memorizaram o artefato.</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>78</strong></td>
+          <td><em>"E aí, td bem? Estou super frustrado com o atendimento dessa clinica, vc pode me ajudar?"</em></td>
+          <td><code>saudacao</code> (!)</td>
+          <td>BERT: <code>saudacao</code> (0,971)<br/>SVC: <code>saudacao</code></td>
+          <td>Todos ZS: <code>reclamacao</code><br/>Qwen/Pplx FS: <code>reclamacao</code></td>
+          <td><span class="tag tag-err">Ruído + Shortcut</span><br/>Prefixo <em>"E aí"</em> atuou como atalho para <code>saudacao</code> apesar da reclamação explícita.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>A análise qualitativa evidencia quatro lições centrais:</p>
+  <ol>
+    <li><strong>Sensibilidade a pistas lexicais positivas em orações adversativas:</strong> No exemplo <code>idx=61</code>, o BERTimbau previu <code>elogio</code> com alta confiança (0,873) apesar da palavra explícita <em>"reclamacao"</em>, atraído pela cláusula concessiva <em>"td ocorreu bem"</em>. Já o raciocínio CoT do Gemini ponderou corretamente a adversativa (<em>"expressa insatisfação com a demora no atendimento, apesar de mencionar que o restante ocorreu bem"</em>). Fenômeno similar ocorreu em <code>idx=20</code>, onde o elogio introdutório (<em>"super show!"</em>) sobrepôs-se à pergunta principal.</li>
+    <li><strong>Sobreposição ontológica entre pares vizinhos:</strong> Os principais erros genuínos do BERTimbau concentram-se em dois pares semanticamente contíguos: <code>duvida_produto</code> vs. <code>duvida_servico</code> (5 dos 15 erros do BERTimbau, ex.: <code>idx=27</code>, <code>idx=50</code>, <code>idx=74</code>, <code>idx=77</code>, <code>idx=88</code>, onde itens híbridos como <em>curso de inglês online</em> e <em>cartão de crédito</em> carecem de fronteira rígida) e <code>reclamacao</code> vs. <code>suporte_tecnico</code> (3 erros, ex.: <code>idx=4</code>, <code>idx=69</code>, <code>idx=89</code>, especialmente em mensagens vagas como <em>"estou tendo um problema com o meu cartão"</em>).</li>
+    <li><strong>Calibração de convenções via Few-Shot dinâmico:</strong> Em <code>idx=2</code> e <code>idx=3</code> (<em>"ajudar a escolher um plano"</em>, <em>"algum desconto para compra"</em>), todos os modelos Zero-Shot classificaram como <code>duvida_servico</code>/<code>duvida_produto</code> seguindo fielmente a regra de desempate do Prompt V2 (que restringia <code>compra</code> a fechamento explícito). Ao receber exemplos similares do treino via <code>DynamicFewShotRetriever</code>, todos os três modelos reajustaram sua fronteira decisória e acertaram <code>compra</code>, elevando o F1 dessa classe de 0,00 para 0,84&ndash;0,86.</li>
+    <li><strong>Ruído de rotulagem sintética e <em>Shortcut Learning</em>:</strong> Um achado crítico deste estudo é a presença de rótulos semanticamente contraditórios no conjunto de teste sintético. Três das apenas seis amostras rotuladas como <code>elogio</code> (<code>idx=26</code>, <code>idx=67</code> e <code>idx=72</code>) descrevem frustração ou atendimento ruim; analogamente, mensagens como <code>idx=78</code> e <code>idx=83</code> (<em>"E aí, tudo bem? Estou muito chateado..."</em>) foram rotuladas como <code>saudacao</code> apenas por iniciarem com <em>"E aí"</em>. Como o gerador sintético reproduziu esses mesmos padrões no treino e no teste, os classificadores supervisionados aprenderam atalhos espúrios (por exemplo, BERTimbau atribuiu confiança de <strong>0,919</strong> a <code>elogio</code> em <code>idx=72</code> e <strong>0,971&ndash;0,974</strong> a <code>saudacao</code> em <code>idx=78</code> e <code>idx=83</code>). Consequentemente, parte da vantagem numérica de TF-IDF e BERTimbau sobre os LLMs no split sintético reflete aderência a artefatos do dataset, enquanto os LLMs foram penalizados justamente por fazerem a inferência semanticamente correta (<code>reclamacao</code>).</li>
+  </ol>
+
+  <h3>4.4 Limitações do Trabalho</h3>
+  <p>Para interpretação rigorosa das conclusões, cinco limitações principais devem ser explicitadas:</p>
+  <ol>
+    <li><strong>Natureza sintética e ruído de anotação do corpus:</strong> O dataset utilizado (944 conversas) foi gerado sinteticamente por LLMs e contém artefatos lexicais e rótulos inconsistentes comprovados na Seção 4.3 (como reclamações rotuladas como <code>elogio</code> ou <code>saudacao</code>). A validação empírica em um conjunto curado de 50 a 100 mensagens reais anonimizadas de pequenos negócios, prevista no escopo amplo do projeto, ainda não foi conduzida e é indispensável para confirmar a generalização fora da distribuição sintética.</li>
+    <li><strong>Tamanho reduzido do conjunto de teste (<em>n</em> = 95):</strong> Com 95 amostras, cada erro altera a acurácia global em 1,05 ponto percentual, e classes com suporte muito pequeno (<code>elogio</code> = 6; <code>outros</code> = 7) apresentam elevada variância amostral. Assim, a diferença de uma única amostra entre TF-IDF+LinearSVC (85,26%) e BERTimbau (84,21%) não permite afirmar superioridade estatística entre ambos.</li>
+    <li><strong>Escopo restrito à primeira mensagem e adiamento de NER:</strong> A classificação operou apenas sobre o primeiro turno do cliente; mensagens genéricas como <code>idx=89</code> (<em>"estou tendo um problema com o meu cartão"</em>) frequentemente só se tornam inequívocas nos turnos subsequentes. Além disso, a extração de entidades nomeadas (datas, produtos, valores em JSON estruturado) foi adiada propositalmente para uma etapa posterior.</li>
+    <li><strong>Heterogeneidade de hardware, latência em CPU e disponibilidade de APIs:</strong> O BERTimbau foi cronometrado em GPU Tesla T4 (10,22 ms), mas a projeção econômica de US$ 10/mês considera uma VPS baseada em CPU, na qual a latência do Transformer será superior (tipicamente 40&ndash;120 ms, ou menor com quantização ONNX/INT8), embora ainda muito inferior à dos LLMs. Ademais, limitações externas impediram a avaliação integral de modelos mais robustos como <code>gemini-3.5-flash</code> (cota diária HTTP 429) e <code>gpt-4o-mini</code> (descontinuação do GitHub Models), e o tier gratuito do <code>pplx-decider-v1.3:free</code> não oferece garantias de SLA para uso comercial.</li>
+    <li><strong>Ausência de otimização exaustiva de hiperparâmetros e testes controlados de ruído:</strong> O BERTimbau foi treinado por 3 épocas com os hiperparâmetros padrão do <code>Trainer</code> sem busca em grade nem validação cruzada <em>k-fold</em>. Tampouco foram realizados experimentos de estresse com taxas progressivas de perturbação ortográfica controlada (como em Kumar et al., 2020) para quantificar separadamente a degradação do WordPiece frente aos n-gramas de caracteres.</li>
+  </ol>
+
+  <!-- ==================== 5. CONCLUSÃO ==================== -->
+  <h2>5. Conclusão e Trabalhos Futuros</h2>
+  <p>
+    Este trabalho apresentou uma investigação empírica abrangente sobre a classificação de intenção em mensagens informais de atendimento em português brasileiro, contrastando o BERTimbau adaptado via <em>fine-tuning</em> contra baselines clássicos TF-IDF, um SLM local quantizado em 4 bits e duas APIs modernas (Gemini 3.1 Flash-Lite e Perplexity Decider v1.3) sob regimes <em>Zero-Shot</em> e <em>Few-Shot</em> dinâmico.
+  </p>
+  <p>
+    Em resposta à pergunta de pesquisa, os resultados demonstram que <strong>classificadores supervisionados locais permanecem altamente competitivos e operacionalmente superiores</strong> para triagem de intenção em domínio fechado: o <strong>BERTimbau</strong> atingiu o maior F1-Macro (0,8184) com melhor equilíbrio em classes minoritárias (<code>outros</code> = 0,67) e inferência em 10,22 ms, enquanto o baseline <strong>TF-IDF (word + char_wb) + LinearSVC</strong> surpreendeu ao alcançar 85,26% de acurácia, &kappa; = 0,8323 e latência de apenas 2,34 ms em CPU. Modelos generativos e de decisão em <em>Zero-Shot</em> mostraram-se insuficientes (~55%&ndash;58%), mas a recuperação <em>Few-Shot</em> dinâmica (TF-IDF, <em>k</em> = 9) elevou todos os três para 80,00% de acurácia, revelando-se uma alternativa pragmática de prototipação rápida em baixíssimo volume (&lt; 50 mil msgs/mês), onde o custo da API <em>flash-lite</em> fica abaixo de US$ 7/mês. Em contrapartida, acima de ~74 mil mensagens/mês &mdash; ou desde a primeira mensagem quando co-hospedados em infraestrutura existente &mdash;, os modelos locais asseguram economias de até 92,6%&ndash;100%, latência ordens de grandeza inferior, privacidade total dos clientes e imunidade a instabilidades de APIs externas.
+  </p>
+  <p>
+    Do ponto de vista arquitetural, os resultados apontam para uma estratégia prática recomendada a pequenos negócios e plataformas de atendimento: utilizar um <strong>roteador híbrido em cascata</strong>, no qual o classificador local (TF-IDF ou BERTimbau) realiza a triagem instantânea de casos de alta confiança, acionando um LLM com Few-Shot dinâmico e CoT apenas para mensagens ambíguas de baixa confiança (como <code>idx=4</code> ou orações adversativas complexas). Como trabalhos futuros, planeja-se: (i) auditar o dataset atual e compilar um conjunto de validação externa com 50 a 100 mensagens reais anonimizadas de prestadores de serviço locais; (ii) expandir o pipeline para extração de entidades nomeadas (NER) em saída JSON estruturada; (iii) avaliar o BERTimbau otimizado em CPU via ONNX/quantização INT8; e (iv) realizar ensaios controlados de robustez sob taxas crescentes de ruído ortográfico em PT-BR.
+  </p>
+
+  <!-- ==================== REFERÊNCIAS ==================== -->
+  <h2>Referências</h2>
+  <section class="references">
+    <p>AL-TUAMA, A. T.; NASRAWI, D. A. A Survey on the Impact of Chatbots on Marketing Activities. In: <em>13th International Conference on Computing Communication and Networking Technologies (ICCCNT)</em>. IEEE, 2022. DOI: 10.1109/ICCCNT54827.2022.9984635.</p>
+    <p>ANGELO, B.; ZANETTI, G.; SOUZA, A.; BADUE, C.; JACOBSEN, A.; OLIVEIRA-SANTOS, T. Text Message Routing System for Chat-Based Applications. In: <em>Anais da Sociedade Brasileira de Computação (SBC OpenLib)</em>, 2024.</p>
+    <p>COHEN, J. A Coefficient of Agreement for Nominal Scales. <em>Educational and Psychological Measurement</em>, v. 20, n. 1, p. 37&ndash;46, 1960.</p>
+    <p>DETTMERS, T.; PAGNONI, A.; HOLTZMAN, A.; ZETTLEMOYER, L. QLoRA: Efficient Finetuning of Quantized LLMs. In: <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, v. 36, 2023.</p>
+    <p>DEVLIN, J.; CHANG, M.-W.; LEE, K.; TOUTANOVA, K. BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding. In: <em>Proceedings of NAACL-HLT</em>, p. 4171&ndash;4186, 2019.</p>
+    <p>ELVAS, L. B.; CARVALHO, C. Domain-specific versus general large language models: a review and empirical benchmark in real medical texts. <em>Scientific Reports</em>, v. 16, art. 24933, 2026.</p>
+    <p>KUMAR, A.; MAKHIJA, P.; GUPTA, A. Noisy Text Data: Achilles' Heel of BERT. In: <em>Proceedings of the Sixth Workshop on Noisy User-generated Text (W-NUT 2020)</em>. Association for Computational Linguistics (ACL), p. 16&ndash;21, 2020.</p>
+    <p>QWEN TEAM; YANG, A. et al. Qwen2.5 Technical Report. <em>arXiv preprint arXiv:2412.15115</em>, 2024.</p>
+    <p>SAKAGUCHI, R. <em>Brazilian Customer Service Conversations</em> [Dataset]. Hugging Face Hub, 2025. Disponível em: <code>https://huggingface.co/datasets/RichardSakaguchiMS/brazilian-customer-service-conversations</code>.</p>
+    <p>SOUZA, F.; NOGUEIRA, R.; LOTUFO, R. BERTimbau: Pretrained BERT Models for Brazilian Portuguese. In: <em>9th Brazilian Conference on Intelligent Systems (BRACIS 2020)</em>. Lecture Notes in Computer Science, Springer, p. 403&ndash;417, 2020.</p>
+  </section>
+
+</body>
+</html>
