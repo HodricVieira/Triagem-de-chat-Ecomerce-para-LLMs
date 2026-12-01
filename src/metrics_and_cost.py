@@ -30,6 +30,8 @@ DEFAULT_API_PRICING_PER_1M: dict[str, dict[str, float]] = {
     "gemini-3.5-flash": {"input": 0.30, "output": 2.50},
     "gpt-4o-mini": {"input": 0.15, "output": 0.60},
     "openai/gpt-4o-mini": {"input": 0.15, "output": 0.60},
+    "perplexity/pplx-decider-v1.3:free": {"input": 0.0, "output": 0.0},
+    "perplexity/pplx-decider-flash-v1.3:free": {"input": 0.0, "output": 0.0},
 }
 
 

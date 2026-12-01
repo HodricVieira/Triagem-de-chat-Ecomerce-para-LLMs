@@ -216,15 +216,50 @@ def _call_openai_compat_with_retry(
             )
             latency_ms = (time.perf_counter() - start) * 1000.0
 
-            raw_content = response.choices[0].message.content or ""
+            if isinstance(response, str):
+                stripped_resp = response.strip()
+                try:
+                    loaded_resp = json.loads(stripped_resp)
+                except json.JSONDecodeError:
+                    loaded_resp = None
+                if (
+                    isinstance(loaded_resp, dict)
+                    and isinstance(loaded_resp.get("choices"), list)
+                    and loaded_resp["choices"]
+                ):
+                    first_choice = loaded_resp["choices"][0]
+                    msg_obj = (
+                        first_choice.get("message", {})
+                        if isinstance(first_choice, dict)
+                        else {}
+                    )
+                    raw_content = str(msg_obj.get("content") or "")
+                    usage_obj = (
+                        loaded_resp.get("usage")
+                        if isinstance(loaded_resp.get("usage"), dict)
+                        else {}
+                    )
+                    prompt_tokens = int(usage_obj.get("prompt_tokens") or 0)
+                    output_tokens = int(usage_obj.get("completion_tokens") or 0)
+                    total_tokens = int(
+                        usage_obj.get("total_tokens") or (prompt_tokens + output_tokens)
+                    )
+                else:
+                    raise RuntimeError(
+                        "Resposta inesperada em texto puro (sem objeto ChatCompletion JSON): "
+                        f"{response[:200]!r}"
+                    )
+            else:
+                raw_content = response.choices[0].message.content or ""
+                usage = getattr(response, "usage", None)
+                prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
+                output_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
+                total_tokens = int(
+                    getattr(usage, "total_tokens", 0) or (prompt_tokens + output_tokens)
+                )
+
             parsed = parse_slm_json_response(raw_content, use_cot=use_cot)
             reasoning = getattr(parsed, "reasoning", None)
-            usage = getattr(response, "usage", None)
-            prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0)
-            output_tokens = int(getattr(usage, "completion_tokens", 0) or 0)
-            total_tokens = int(
-                getattr(usage, "total_tokens", 0) or (prompt_tokens + output_tokens)
-            )
             return (
                 parsed.intent,
                 reasoning,

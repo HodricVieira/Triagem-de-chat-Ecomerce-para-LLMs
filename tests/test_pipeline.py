@@ -1121,3 +1121,282 @@ def test_openai_compat_provider_resolution_schema_fallback_and_fail_fast(
     assert quota_calls["count"] == 1
     assert (df_quota["status"] == "error").all()
     assert "cota diária" in str(df_quota.loc[1, "error"])
+
+    # 4. Testa erro claro quando o endpoint retorna string pura (ex.: "OK")
+    class FakeCompletionsRawStr:
+        def create(self, **_kwargs: Any) -> Any:
+            return "OK"
+
+    _install_fake_openai(monkeypatch, FakeCompletionsRawStr)
+
+    df_raw_str = evaluate_openai_compat(
+        ["oi"],
+        mode="zero_shot",
+        provider="github_models",
+        api_key="ghp_test_token",
+        max_retries=0,
+        show_progress=False,
+        mock=False,
+    )
+    assert df_raw_str.loc[0, "status"] == "error"
+    assert "texto puro" in str(df_raw_str.loc[0, "error"])
+
+
+def test_openrouter_decisions_payload_parser_and_mock_cache(tmp_path: Path) -> None:
+    from src.openrouter_decisions_eval import (
+        build_decision_payload,
+        evaluate_openrouter_decisions,
+        parse_openrouter_decision_response,
+    )
+    from src.prompting import DynamicFewShotRetriever
+
+    p_v1 = build_decision_payload("oi quero cancelar", prompt_version="v1")
+    p_v2 = build_decision_payload(
+        "oi quero cancelar",
+        prompt_version="v2",
+        few_shot_examples=[{"text": "cancele meu pedido", "intent": "cancelamento"}],
+    )
+    assert set(p_v1["questions"]["intent"]["criteria"].keys()) == set(INTENT_LABELS)
+    assert p_v1["questions"]["intent"]["type"] == "choice"
+    assert "Regras explícitas de desempate" not in p_v1["questions"]["intent"]["instructions"]
+    assert "Regras explícitas de desempate" in p_v2["questions"]["intent"]["instructions"]
+    assert "cancele meu pedido" in p_v2["state"]
+
+    with pytest.raises(ValueError, match="prompt_version"):
+        build_decision_payload("oi", prompt_version="v3")  # type: ignore[arg-type]
+
+    # Choice direta + usage com input_tokens/output_tokens
+    label1, conf1, in1, out1, tot1 = parse_openrouter_decision_response(
+        {
+            "answers": {
+                "intent": {
+                    "type": "choice",
+                    "choice": "cancelamento",
+                    "confidence": 0.93,
+                    "probabilities": {"cancelamento": 0.93, "reclamacao": 0.07},
+                }
+            },
+            "usage": {"input_tokens": 110, "output_tokens": 0},
+        }
+    )
+    assert (label1, conf1, in1, out1, tot1) == ("cancelamento", pytest.approx(0.93), 110, 0, 110)
+
+    # Selection / fallback por argmax em probabilities
+    label2, conf2, in2, out2, tot2 = parse_openrouter_decision_response(
+        {
+            "answers": {
+                "intent": {
+                    "probabilities": {"elogio": 0.12, "compra": 0.88},
+                }
+            },
+            "usage": {"prompt_tokens": 90, "completion_tokens": 0, "total_tokens": 90},
+        }
+    )
+    assert (label2, conf2, in2, out2, tot2) == ("compra", pytest.approx(0.88), 90, 0, 90)
+
+    with pytest.raises(ValueError, match="recusou"):
+        parse_openrouter_decision_response(
+            {"answers": {"intent": {"type": "refusal", "reason": "policy"}}}
+        )
+    with pytest.raises(ValueError, match="Rótulo inválido"):
+        parse_openrouter_decision_response(
+            {"answers": {"intent": {"choice": "desconhecido"}}}
+        )
+
+    train_texts, train_labels = _make_synthetic_train(n_per_class=2)
+    retriever = DynamicFewShotRetriever(train_texts, train_labels)
+    test_texts = ["quero comprar um produto", "o app travou no login"]
+
+    cache_file = tmp_path / "decider_zs.jsonl"
+    df_zs = evaluate_openrouter_decisions(
+        test_texts,
+        mode="zero_shot",
+        cache_path=cache_file,
+        mock=True,
+    )
+    df_fs = evaluate_openrouter_decisions(
+        test_texts,
+        mode="few_shot",
+        few_shot_retriever=retriever,
+        dynamic_k=4,
+        cache_path=tmp_path / "decider_fs.jsonl",
+        mock=True,
+    )
+    assert list(df_zs.columns) == OUTPUT_COLUMNS
+    assert df_zs["reasoning"].isna().all()
+    assert (df_zs["status"] == "ok").all()
+    assert df_fs["prompt_tokens"].mean() > df_zs["prompt_tokens"].mean()
+
+    cache_file.write_text(
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "idx": 0,
+                        "text": test_texts[0],
+                        "pred_label": "compra",
+                        "latency_ms": 60.0,
+                        "prompt_tokens": 40,
+                        "output_tokens": 0,
+                        "total_tokens": 40,
+                        "status": "ok",
+                        "error": None,
+                    },
+                    ensure_ascii=False,
+                ),
+                json.dumps(
+                    {
+                        "idx": 1,
+                        "text": test_texts[1],
+                        "pred_label": None,
+                        "reasoning": None,
+                        "latency_ms": 0.0,
+                        "prompt_tokens": 0,
+                        "output_tokens": 0,
+                        "total_tokens": 0,
+                        "status": "error",
+                        "error": "HTTP 429",
+                    },
+                    ensure_ascii=False,
+                ),
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    df_retried = evaluate_openrouter_decisions(
+        test_texts,
+        mode="zero_shot",
+        cache_path=cache_file,
+        mock=True,
+    )
+    assert df_retried.loc[0, "pred_label"] == "compra"
+    assert df_retried.loc[1, "status"] == "ok"
+
+
+def test_openrouter_decisions_http_mock_and_fail_fast(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import io
+    import urllib.error
+    import src.openrouter_decisions_eval as dec_mod
+    from src.openrouter_decisions_eval import (
+        OPENROUTER_DECISIONS_URL,
+        evaluate_openrouter_decisions,
+    )
+
+    monkeypatch.setattr(dec_mod.time, "sleep", lambda *_args, **_kwargs: None)
+
+    captured_requests: list[dict[str, Any]] = []
+
+    class FakeHttpResponse:
+        def __init__(self, body_bytes: bytes) -> None:
+            self._body = body_bytes
+
+        def read(self) -> bytes:
+            return self._body
+
+        def __enter__(self) -> "FakeHttpResponse":
+            return self
+
+        def __exit__(self, *_args: Any) -> None:
+            return None
+
+    def _fake_urlopen_ok(req: Any, timeout: float = 0.0) -> FakeHttpResponse:
+        captured_requests.append(
+            {
+                "url": req.full_url,
+                "headers": {k.lower(): v for k, v in req.header_items()},
+                "timeout": timeout,
+                "body": json.loads(req.data.decode("utf-8")),
+            }
+        )
+        resp_payload = {
+            "answers": {
+                "intent": {
+                    "type": "choice",
+                    "selection": "cancelamento",
+                    "probabilities": {"cancelamento": 0.91},
+                }
+            },
+            "usage": {"prompt_tokens": 150, "completion_tokens": 0, "total_tokens": 150},
+        }
+        return FakeHttpResponse(json.dumps(resp_payload).encode("utf-8"))
+
+    monkeypatch.setattr(dec_mod.urllib.request, "urlopen", _fake_urlopen_ok)
+
+    df_ok = evaluate_openrouter_decisions(
+        ["quero cancelar meu plano"],
+        mode="zero_shot",
+        api_key="or-secret-key",
+        cache_path=tmp_path / "decider_http.jsonl",
+        request_timeout_s=40.0,
+        show_progress=False,
+        mock=False,
+    )
+    assert len(captured_requests) == 1
+    assert captured_requests[0]["url"] == OPENROUTER_DECISIONS_URL
+    assert captured_requests[0]["headers"]["authorization"] == "Bearer or-secret-key"
+    assert captured_requests[0]["timeout"] == 40.0
+    assert captured_requests[0]["body"]["model"] == "perplexity/pplx-decider-v1.3:free"
+    assert df_ok.loc[0, "status"] == "ok"
+    assert df_ok.loc[0, "pred_label"] == "cancelamento"
+    assert df_ok.loc[0, "prompt_tokens"] == 150
+    assert df_ok.loc[0, "output_tokens"] == 0
+
+    # Cota diária 429: não faz retry e aborta restante
+    daily_calls = {"count": 0}
+
+    def _fake_urlopen_daily(req: Any, timeout: float = 0.0) -> Any:
+        daily_calls["count"] += 1
+        raise urllib.error.HTTPError(
+            req.full_url,
+            429,
+            "Too Many Requests",
+            hdrs=None,
+            fp=io.BytesIO(b'{"error": {"message": "RequestsPerDay exceeded"}}'),
+        )
+
+    monkeypatch.setattr(dec_mod.urllib.request, "urlopen", _fake_urlopen_daily)
+
+    df_daily = evaluate_openrouter_decisions(
+        ["a", "b", "c"],
+        mode="zero_shot",
+        api_key="or-secret-key",
+        max_retries=4,
+        max_consecutive_errors=8,
+        show_progress=False,
+        mock=False,
+    )
+    assert daily_calls["count"] == 1
+    assert (df_daily["status"] == "error").all()
+    assert "cota diária" in str(df_daily.loc[1, "error"])
+
+    # Erros consecutivos: aborta após max_consecutive_errors=2
+    consec_calls = {"count": 0}
+
+    def _fake_urlopen_503(req: Any, timeout: float = 0.0) -> Any:
+        consec_calls["count"] += 1
+        raise urllib.error.HTTPError(
+            req.full_url,
+            503,
+            "Service Unavailable",
+            hdrs=None,
+            fp=io.BytesIO(b"upstream busy"),
+        )
+
+    monkeypatch.setattr(dec_mod.urllib.request, "urlopen", _fake_urlopen_503)
+
+    df_consec = evaluate_openrouter_decisions(
+        ["a", "b", "c", "d"],
+        mode="zero_shot",
+        api_key="or-secret-key",
+        max_retries=0,
+        max_consecutive_errors=2,
+        show_progress=False,
+        mock=False,
+    )
+    assert consec_calls["count"] == 2
+    assert (df_consec["status"] == "error").all()
+    assert "Abortado" in str(df_consec.loc[3, "error"])
