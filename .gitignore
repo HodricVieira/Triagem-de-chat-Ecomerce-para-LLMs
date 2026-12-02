@@ -6,6 +6,8 @@ __pycache__/
 modelo_intencao/
 modelo_sentimento/
 modelo_ner/
+modelo_intencao_otimizado/
+tuning_results/
 
 .env
 .gitattributes

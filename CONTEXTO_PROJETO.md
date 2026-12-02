@@ -24,6 +24,11 @@
 - `requirements.txt` e `.env.example`.
 - `tests/test_pipeline.py`: 7 testes unitários offline (todos passaram antes da renomeação da pasta local; precisam ser reexecutados nesta pasta para confirmar o notebook atualizado).
 
+### Pipeline de Otimização e Seleção do BERTimbau (Intenção)
+- `src/bertimbau_train.py`: módulo de treino e seleção com *lazy imports*, `TrainingConfig`, `StratifiedKFold` (`build_stratified_folds`), pesos balanceados (`compute_class_weights`), *Layer-wise Learning Rate Decay* (LLRD), `CustomIntentTrainer` (CE, *Weighted CE*, *Focal Loss*, *Label Smoothing* e **R-Drop**), busca bayesiana via **Optuna** (`TPESampler` + `MedianPruner` com persistência SQLite), ablação *small-data* (`run_ablation_study`), validação multi-seed (`run_multi_seed_validation`), análise de erros OOF (`build_oof_error_analysis`) e exportação compatível com `load_bertimbau_intent_model()` (`export_best_model`).
+- `Otimizacao_BERTimbau.ipynb`: notebook Colab (GitHub + Drive) mantendo `Bertimbau_costumer_service.ipynb` intacto e preservando `validation` (94) como *hold-out* passivo enquanto `test` (95) permanece 100% isolado; exporta o vencedor para `MyDrive/Modelos_Triagem/modelo_intencao_otimizado`.
+- `tests/test_bertimbau_train.py`: testes unitários offline cobrindo *lazy imports*, validação de configuração, estratificação, pesos de classe, especificação LLRD, métricas, análise de erros OOF, ablação, resumo multi-seed e integridade do notebook.
+
 ---
 
 ## 2. Estado Atual e Próximos Passos Imediatos
